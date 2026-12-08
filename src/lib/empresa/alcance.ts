@@ -3,7 +3,7 @@
  *
  * Cada consulta a la base de datos pasa por `aplicarEmpresa`, que añade la empresa de quien la hace:
  * - en las tablas con columna empresaId, a los filtros (where) y a las altas (data);
- * - en las tablas "hijas" (ninguna por ahora), a través de su tabla madre.
+ * - en las tablas "hijas" (fotos y productos de la visita), a través de su tabla madre.
  * Si una consulta pide datos de otra empresa o enlaza un registro de otra empresa, se rechaza.
  * Las tablas comunes de la plataforma (ninguna por ahora) no se tocan.
  */
@@ -11,10 +11,13 @@
 export class ErrorEmpresa extends Error {}
 
 /** Tablas con columna empresaId. */
-export const MODELOS_EMPRESA = new Set(["Usuario", "Tecnico", "Cliente", "Piscina", "ParadaRuta"]);
+export const MODELOS_EMPRESA = new Set(["Usuario", "Tecnico", "Cliente", "Piscina", "ParadaRuta", "Producto", "Visita"]);
 
 /** Tablas hijas: su empresa es la de la tabla madre (relación y campo que la enlaza). */
-export const MODELOS_HIJOS: Record<string, { relacion: string; campo: string; madre: string }> = {};
+export const MODELOS_HIJOS: Record<string, { relacion: string; campo: string; madre: string }> = {
+  FotoVisita: { relacion: "visita", campo: "visitaId", madre: "Visita" },
+  ProductoVisita: { relacion: "visita", campo: "visitaId", madre: "Visita" },
+};
 
 /** Tablas comunes de la plataforma, sin empresa. */
 export const MODELOS_COMUNES = new Set<string>([]);
@@ -25,6 +28,9 @@ export const ENLACES: Record<string, string> = {
   piscinaId: "Piscina",
   tecnicoId: "Tecnico",
   usuarioId: "Usuario",
+  creadoPorId: "Usuario",
+  productoId: "Producto",
+  visitaId: "Visita",
 };
 
 const CON_WHERE = new Set([

@@ -64,3 +64,11 @@ export function empresaPlataforma() {
 export function altasAbiertas() {
   return process.env.ALTA_EMPRESAS === "1";
 }
+
+/** Supabase Storage (fotos de las visitas, firmas y PDF). Sin estas variables se guarda en disco (STORAGE_DIR), para desarrollo. */
+export function supabaseConfig() {
+  const url = (process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL)?.replace(/\/$/, "");
+  const clave = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !clave) return null;
+  return { url, clave, bucket: process.env.SUPABASE_BUCKET ?? "piscinas" };
+}

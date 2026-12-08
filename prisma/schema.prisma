@@ -98,6 +98,8 @@ model Empresa {
   clientes  Cliente[]
   piscinas  Piscina[]
   paradas   ParadaRuta[]
+  productos Producto[]
+  visitas   Visita[]
 }
 
 model Usuario {
@@ -117,6 +119,7 @@ model Usuario {
   tecnico      Tecnico?  @relation(fields: [tecnicoId], references: [id])
   tecnicoId    String?   @unique
   createdAt    DateTime  @default(now())
+  visitas      Visita[]
 
   @@index([empresaId])
 }
@@ -135,6 +138,7 @@ model Tecnico {
   updatedAt DateTime     @updatedAt
   usuario   Usuario?
   paradas   ParadaRuta[]
+  visitas   Visita[]
 
   @@index([empresaId])
 }
@@ -176,6 +180,8 @@ model Piscina {
   nombre         String
   tipo           TipoPiscina  @default(PRIVADA)
   ubicacion      Ubicacion    @default(EXTERIOR)
+  /// Agua climatizada: el RD 742/2013 fija 24–30 °C (36 °C en hidromasaje).
+  climatizada    Boolean      @default(false)
   direccion      String
   codigoPostal   String
   municipio      String
@@ -196,6 +202,7 @@ model Piscina {
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   paradas        ParadaRuta[]
+  visitas        Visita[]
 
   @@index([empresaId, clienteId])
 }
@@ -217,4 +224,109 @@ model ParadaRuta {
   /// Una piscina se visita como mucho una vez cada día de la semana.
   @@unique([piscinaId, diaSemana])
   @@index([empresaId, tecnicoId, diaSemana, orden])
+}
+
+/// Productos que se echan o se cambian en las piscinas (cloro, pH minorador, floculante, cartuchos…).
+model Producto {
+  empresa   Empresa  @relation(fields: [empresaId], references: [id])
+  empresaId Int      @default(dbgenerated("falta_empresa()"))
+  id        String   @id @default(cuid())
+  nombre    String
+  /// kg, L, ud, pastilla…
+  unidad    String   @default("kg")
+  /// Precio de venta por unidad, sin IVA (para cobrarlo en la factura mensual).
+  precio    Decimal? @db.Decimal(10, 2)
+  ivaPct    Decimal  @default(21) @db.Decimal(4, 2)
+  /// Lo cobra aparte de la cuota (si no, va incluido).
+  facturable Boolean @default(true)
+  activo    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  usos      ProductoVisita[]
+
+  @@index([empresaId, nombre])
+}
+
+/**
+ * Parte de visita: mediciones, tareas, productos, fotos y firma. Es también el registro de autocontrol
+ * del RD 742/2013 (art. 4.3 y anexo III): no se modifica una vez cerrado; si hay un error se anula con motivo.
+ */
+model Visita {
+  empresa        Empresa   @relation(fields: [empresaId], references: [id])
+  empresaId      Int       @default(dbgenerated("falta_empresa()"))
+  id             String    @id @default(cuid())
+  piscina        Piscina   @relation(fields: [piscinaId], references: [id])
+  piscinaId      String
+  tecnico        Tecnico?  @relation(fields: [tecnicoId], references: [id])
+  tecnicoId      String?
+  creadoPor      Usuario   @relation(fields: [creadoPorId], references: [id])
+  creadoPorId    String
+  /// Momento de la medición (hora de Madrid al mostrarla).
+  fecha          DateTime  @default(now())
+  cloroLibre     Float?
+  cloroCombinado Float?
+  bromo          Float?
+  ph             Float?
+  temperatura    Float?
+  turbidez       Float?
+  isocianurico   Float?
+  redox          Float?
+  sal            Float?
+  humedadAire    Float?
+  temperaturaAire Float?
+  /// Se ve bien el desagüe de fondo (transparencia, anexo I).
+  transparente   Boolean?
+  tareas         String[]
+  observaciones  String?
+  /// Medidas correctoras si algo estaba fuera de rango (art. 12).
+  medidasCorrectoras String?
+  fueraDeRango   Boolean   @default(false)
+  /// Alguna medida en situación de cierre del vaso (anexo I).
+  cierre         Boolean   @default(false)
+  firmaNombre    String?
+  firmaRuta      String?
+  /// Enlace público para el propietario (/v/<token>).
+  token          String    @unique
+  avisoEnviadoEn DateTime?
+  avisoCanal     String?
+  anuladaEn      DateTime?
+  anuladaMotivo  String?
+  createdAt      DateTime  @default(now())
+  fotos          FotoVisita[]
+  productos      ProductoVisita[]
+
+  @@index([empresaId, fecha])
+  @@index([empresaId, piscinaId, fecha])
+}
+
+enum MomentoFoto {
+  ANTES
+  DESPUES
+}
+
+model FotoVisita {
+  id        String      @id @default(cuid())
+  visita    Visita      @relation(fields: [visitaId], references: [id])
+  visitaId  String
+  momento   MomentoFoto
+  ruta      String
+  tipo      String
+  createdAt DateTime    @default(now())
+
+  @@index([visitaId])
+}
+
+model ProductoVisita {
+  id             String   @id @default(cuid())
+  visita         Visita   @relation(fields: [visitaId], references: [id])
+  visitaId       String
+  producto       Producto @relation(fields: [productoId], references: [id])
+  productoId     String
+  cantidad       Decimal  @db.Decimal(10, 3)
+  /// Precio y si se cobra en el momento de la visita (no cambia si luego cambia el producto).
+  precio         Decimal? @db.Decimal(10, 2)
+  ivaPct         Decimal  @db.Decimal(4, 2)
+  facturable     Boolean
+
+  @@index([visitaId])
 }
