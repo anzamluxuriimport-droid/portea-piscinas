@@ -344,5 +344,56 @@ details.tarjeta summary { cursor: pointer; font-weight: 600; color: var(--error)
   box-shadow: 0 8px 24px rgb(0 0 0 / .12);
 }
 .instalar-ayuda button { justify-self: end; }
-.acceso .instalar-app { margin-top: 16px; }
+
 .acceso .instalar-ayuda { left: 0; right: auto; }
+.foto-equipo { margin: 0; width: 140px; }
+.foto-equipo figcaption { margin-top: 4px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; overflow-wrap: break-word; }
+
+/* Textos legales */
+.legal { max-width: 780px; line-height: 1.6; }
+.legal h1 { margin-bottom: 4px; }
+.legal h2 { margin-top: 28px; font-size: 1.15rem; }
+.legal table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.legal th, .legal td { text-align: left; vertical-align: top; padding: 8px; border-bottom: 1px solid var(--borde); }
+.pie-enlaces { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; margin-bottom: 8px; }
+.pie-enlaces a { color: var(--suave); }
+.pendiente { background: var(--aviso-suave); color: var(--aviso); padding: 0 4px; border-radius: 4px; }
+
+/* Página de presentación */
+.web { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+.web-barra { display: flex; align-items: center; gap: 16px; padding: 16px 0; }
+.web-barra nav { margin-left: auto; display: flex; align-items: center; gap: 18px; font-weight: 600; font-size: .92rem; }
+.web-barra nav a:not(.boton) { color: var(--texto); }
+@media (max-width: 640px) { .web-barra nav a:not(.boton) { display: none; } }
+.web-hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center; padding: 40px 0 56px; }
+@media (max-width: 860px) { .web-hero { grid-template-columns: 1fr; padding-top: 16px; } }
+.web-etiqueta { display: inline-block; background: var(--marca-suave); color: var(--marca-oscura); font-weight: 650; font-size: .82rem; padding: 4px 12px; border-radius: 999px; margin: 0 0 14px; }
+.web-hero h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.08; letter-spacing: -.03em; margin: 0 0 16px; }
+.web-intro { font-size: 1.12rem; color: var(--suave); line-height: 1.55; max-width: 560px; }
+.web-cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0 10px; }
+.web-cta .boton, .web-cta button { min-height: 48px; padding: 10px 22px; font-size: 1rem; }
+.web-movil { justify-self: center; width: min(320px, 100%); border-radius: 36px; padding: 12px; background: #14181f; box-shadow: var(--sombra-alta); }
+.web-movil-pantalla { background: var(--fondo); border-radius: 26px; padding: 18px 14px; display: grid; gap: 10px; }
+.web-movil-cab { display: flex; justify-content: space-between; font-size: .85rem; color: var(--suave); }
+.web-movil-cab strong { color: var(--texto); }
+.web-parada { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; background: var(--superficie); border: 1px solid var(--borde); border-left: 4px solid var(--marca); border-radius: 12px; padding: 10px; }
+.web-parada small { display: block; color: var(--suave); }
+.web-parada em { font-style: normal; font-size: .72rem; font-weight: 650; color: var(--marca-oscura); }
+.web-parada em.ok { color: var(--ok); }
+.web-num { width: 26px; height: 26px; border-radius: 50%; background: var(--marca); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: .8rem; }
+.web-medidas { display: flex; justify-content: space-between; background: var(--agua-suave); color: var(--agua); border-radius: 12px; padding: 10px 12px; font-size: .85rem; }
+.web-seccion { padding: 48px 0; border-top: 1px solid var(--borde); }
+.web-seccion h2 { font-size: clamp(1.5rem, 3vw, 2rem); letter-spacing: -.02em; margin: 0 0 12px; }
+.web-funciones { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-top: 24px; }
+.web-funcion { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 20px; box-shadow: var(--sombra); }
+.web-funcion h3 { margin: 12px 0 6px; font-size: 1.05rem; }
+.web-funcion p { margin: 0; color: var(--suave); line-height: 1.5; }
+.web-icono { width: 42px; height: 42px; border-radius: 12px; background: var(--marca-suave); color: var(--marca-oscura); display: grid; place-items: center; }
+.web-icono svg { width: 22px; height: 22px; }
+.web-precio { cursor: default; background: var(--superficie); }
+.web-pregunta { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 14px 16px; margin-bottom: 10px; }
+.web-pregunta summary { font-weight: 650; cursor: pointer; }
+.web-pregunta p { margin: 10px 0 0; color: var(--suave); line-height: 1.55; }
+.web-final { text-align: center; }
+.web-final .web-cta { justify-content: center; }
+.web-final p { max-width: 620px; margin-left: auto; margin-right: auto; }

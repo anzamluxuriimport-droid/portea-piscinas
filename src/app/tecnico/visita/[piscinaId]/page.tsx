@@ -18,7 +18,7 @@ export default async function NuevaVisita({ params }: { params: Promise<{ piscin
   const s = await requerir();
   const { piscinaId } = await params;
   const [x, productos, ultima] = await Promise.all([
-    db.piscina.findUnique({ where: { id: piscinaId }, include: { cliente: { select: { nombre: true } } } }),
+    db.piscina.findUnique({ where: { id: piscinaId }, include: { cliente: { select: { nombre: true } }, fotos: { orderBy: { createdAt: "asc" }, select: { id: true, descripcion: true } } } }),
     db.producto.findMany({ where: { activo: true }, orderBy: { nombre: "asc" }, select: { id: true, nombre: true, unidad: true } }),
     db.visita.findFirst({ where: { piscinaId, anuladaEn: null }, orderBy: { fecha: "desc" } }),
   ]);
@@ -44,6 +44,22 @@ export default async function NuevaVisita({ params }: { params: Promise<{ piscin
         </p>
         {llevaLibroRegistro(x.tipo) && (
           <p className="mensaje aviso pequeno">Piscina de uso colectivo: este parte cuenta como registro de autocontrol (RD 742/2013). Mide antes de abrir al público.</p>
+        )}
+        {(x.equipo || x.fotos.length > 0) && (
+          <details className="tarjeta">
+            <summary><strong>Equipo de la piscina</strong>{x.fotos.length > 0 && <span className="suave"> · {x.fotos.length} {x.fotos.length === 1 ? "foto" : "fotos"}</span>}</summary>
+            {x.equipo && <p style={{ whiteSpace: "pre-line" }}>{x.equipo}</p>}
+            {x.fotos.length > 0 && (
+              <div className="miniaturas">
+                {x.fotos.map((f) => (
+                  <a key={f.id} href={`/fotos/equipo/${f.id}`} target="_blank" rel="noopener" className="miniatura" title={f.descripcion ?? undefined}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/fotos/equipo/${f.id}`} alt={f.descripcion ?? "Equipo"} loading="lazy" />
+                  </a>
+                ))}
+              </div>
+            )}
+          </details>
         )}
         {ultima && <p className="suave pequeno">Última visita: {verFecha(ultima.fecha)}. Los valores de entonces salen en gris.</p>}
         <ParteVisita

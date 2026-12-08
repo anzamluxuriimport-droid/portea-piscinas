@@ -5,6 +5,8 @@ import { accesoEmpresa } from "@/lib/empresa/acceso";
 import { Menu, type Grupo } from "@/components/Menu";
 import { Marca } from "@/components/Marca";
 import { InstalarApp } from "@/components/InstalarApp";
+import { esDemo } from "@/lib/empresa/es-demo";
+import { HORAS_DEMO } from "@/lib/empresa/demo";
 import { db } from "@/lib/db";
 import { aInputMadrid, fechaMadrid } from "@/lib/formularios";
 import { centDe, euros } from "@/lib/facturacion/importes";
@@ -12,6 +14,7 @@ import { centDe, euros } from "@/lib/facturacion/importes";
 export default async function LayoutOficina({ children }: { children: React.ReactNode }) {
   const s = await requerir(...OFICINA);
   const a = await accesoEmpresa(s.empresaId);
+  const demo = await esDemo(s.empresaId);
   const inicioHoy = fechaMadrid(aInputMadrid(new Date(), true))!;
   const vencidas = await db.factura.aggregate({
     where: { estado: "EMITIDA", tipo: { not: "R4" }, cobradaEn: null, vencimiento: { lt: inicioHoy } },
@@ -64,7 +67,13 @@ export default async function LayoutOficina({ children }: { children: React.Reac
         </div>
       </header>
       <div className="columna">
-        {a.tipo === "prueba" && (
+        {demo && (
+          <div className="franja" role="note">
+            Estás en la <strong>demo</strong>: datos inventados, solo para ti, durante {HORAS_DEMO} horas. Toca lo que quieras.{" "}
+            <Link href="/alta">Prueba gratis 30 días con tus datos</Link>
+          </div>
+        )}
+        {a.tipo === "prueba" && !demo && (
           <div className="franja" role="note">
             Prueba gratis: te quedan <strong>{a.dias} {a.dias === 1 ? "día" : "días"}</strong>.{" "}
             {s.rol === "ADMIN" && <Link href="/suscripcion">Ver planes</Link>}

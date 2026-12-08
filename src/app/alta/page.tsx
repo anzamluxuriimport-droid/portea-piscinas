@@ -7,6 +7,8 @@ import { DIAS_PRUEBA, euros, PLANES, type Plan } from "@/lib/empresa/suscripcion
 import { opc, txt } from "@/lib/formularios";
 import { Direccion } from "@/components/Direccion";
 import { Marca } from "@/components/Marca";
+import { BotonDemo } from "@/components/BotonDemo";
+import { PieLegal } from "@/components/PieLegal";
 
 export const metadata: Metadata = { title: "Prueba gratis" };
 export const dynamic = "force-dynamic";
@@ -33,6 +35,7 @@ async function darDeAlta(fd: FormData) {
       email,
       password,
       tambienTecnico: fd.get("tecnico") === "on",
+      aceptaCondiciones: fd.get("acepto") === "on",
     });
   } catch (e) {
     const msg = e instanceof ErrorAlta ? e.message : "No se ha podido dar el alta. Revisa los datos o escríbenos.";
@@ -52,8 +55,9 @@ export default async function Alta({ searchParams }: { searchParams: Promise<{ e
           <Marca />
           <h1>Muy pronto</h1>
           <p className="suave">Todavía no se pueden dar de alta empresas nuevas. Si quieres probar la app, escríbenos a hola@portealabs.com.</p>
-          <p><a href="/login">Entrar</a></p>
+          <div className="acciones"><BotonDemo texto="Ver la demo" className="" /><a className="boton secundario" href="/login">Entrar</a></div>
         </div>
+        <PieLegal />
       </main>
     );
   }
@@ -98,6 +102,12 @@ export default async function Alta({ searchParams }: { searchParams: Promise<{ e
               <label className="check ancho"><input type="checkbox" name="tecnico" defaultChecked /> Yo también hago visitas (me apunto como técnico)</label>
             </div>
           </fieldset>
+          <label className="check">
+            <input type="checkbox" name="acepto" required /> He leído y acepto las <a href="/legal/condiciones" target="_blank">condiciones generales</a> y el <a href="/legal/encargo-tratamiento" target="_blank">contrato de encargo del tratamiento</a>.
+          </label>
+          <p className="suave pequeno">
+            Responsable: Portea Labs SL. Finalidad: darte de alta y prestarte el servicio. Base legal: el contrato. No cedemos tus datos salvo a los proveedores que alojan el servicio y cuando lo exige la ley. Puedes ejercer tus derechos en hola@portealabs.com. Más información en la <a href="/legal/privacidad" target="_blank">política de privacidad</a>.
+          </p>
           <input name="web" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: "-9999px", width: 1 }} />
           <div className="acciones">
             <button type="submit">Empezar la prueba gratis</button>
@@ -105,6 +115,7 @@ export default async function Alta({ searchParams }: { searchParams: Promise<{ e
           </div>
         </form>
       </div>
+      <PieLegal />
     </main>
   );
 }

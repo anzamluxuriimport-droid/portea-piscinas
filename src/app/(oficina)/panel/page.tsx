@@ -8,6 +8,7 @@ import { verEuros } from "@/lib/piscinas";
 import { aInputMadrid, fechaMadrid, verFecha } from "@/lib/formularios";
 import { Mensaje, type ParamsMensaje } from "@/components/Mensaje";
 import { Icono } from "@/components/Iconos";
+import { paraReponer, verCantidad } from "@/lib/stock/existencias";
 
 export const metadata: Metadata = { title: "Panel" };
 
@@ -32,7 +33,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<Pa
   const hace7 = new Date(Date.now() - 7 * 86400000);
   const hace8 = new Date(Date.now() - 8 * 86400000);
   const inicioHoy = fechaMadrid(aInputMadrid(new Date(), true))!;
-  const [malas, hechasHoy, hayVisitas, sinVisitar, vencidas] = await Promise.all([
+  const [malas, hechasHoy, hayVisitas, sinVisitar, vencidas, reponer] = await Promise.all([
     db.visita.findMany({
       where: { fecha: { gte: hace7 }, fueraDeRango: true, anuladaEn: null },
       orderBy: { fecha: "desc" },
@@ -53,6 +54,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<Pa
       take: 6,
       select: { id: true, numSerie: true, total: true, vencimiento: true, cliente: { select: { nombre: true } } },
     }),
+    paraReponer(),
   ]);
   const pasos = [
     { hecho: Boolean(empresa?.nif), texto: "Rellena los datos de tu empresa y la base de las rutas", href: "/empresa" },
@@ -140,7 +142,17 @@ export default async function Panel({ searchParams }: { searchParams: Promise<Pa
                 </ul>
               </>
             )}
-            {malas.length === 0 && vencidas.length === 0 && (!hayVisitas || sinVisitar.length === 0) && <p className="suave">Todo en orden: sin valores fuera de rango esta semana.</p>}
+            {reponer.length > 0 && (
+              <>
+                <h3 className="pequeno">Productos por reponer</h3>
+                <ul className="lista-simple">
+                  {reponer.slice(0, 6).map((x) => (
+                    <li key={x.id}><Link href="/productos?stock=1">{x.nombre}</Link> <span className="suave pequeno">quedan {verCantidad(x.stock)} {x.unidad}</span></li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {malas.length === 0 && vencidas.length === 0 && reponer.length === 0 && (!hayVisitas || sinVisitar.length === 0) && <p className="suave">Todo en orden: sin valores fuera de rango esta semana.</p>}
             {malas.length > 0 && (
               <>
                 <h3 className="pequeno">Agua fuera de rango (7 días)</h3>

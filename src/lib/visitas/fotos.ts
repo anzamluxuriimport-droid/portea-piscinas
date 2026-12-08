@@ -21,6 +21,18 @@ export async function guardarFotoVisita(empresaId: number, archivo: File) {
   return { ruta, tipo: archivo.type };
 }
 
+/** Fotos del equipo de una piscina (depuradora, filtro, bomba…). */
+export const MAX_FOTOS_EQUIPO = 12;
+
+export async function guardarFotoEquipo(empresaId: number, archivo: File) {
+  const ext = TIPOS[archivo.type];
+  if (!ext) throw new ErrorFoto("Las fotos deben ser JPG, PNG o WEBP");
+  if (archivo.size > MAX) throw new ErrorFoto("Una foto pasa de 4 MB");
+  const ruta = `equipos/e${empresaId}/${id()}.${ext}`;
+  await guardar(ruta, new Uint8Array(await archivo.arrayBuffer()), archivo.type);
+  return { ruta, tipo: archivo.type };
+}
+
 /** Firma del cliente dibujada en el móvil (data URL PNG). */
 export async function guardarFirma(empresaId: number, dataUrl: string) {
   const m = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);

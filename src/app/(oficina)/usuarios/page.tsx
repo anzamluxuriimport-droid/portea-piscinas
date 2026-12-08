@@ -7,6 +7,7 @@ import { opc, txt, verFecha } from "@/lib/formularios";
 import { emailValido } from "@/lib/piscinas";
 import { Mensaje, conMensaje, type ParamsMensaje } from "@/components/Mensaje";
 import type { Rol } from "@/generated/prisma/enums";
+import { esDemo } from "@/lib/empresa/es-demo";
 
 export const metadata: Metadata = { title: "Usuarios" };
 
@@ -18,7 +19,8 @@ const ROLES: Record<Rol, string> = {
 
 async function crearUsuario(fd: FormData) {
   "use server";
-  await requerir("ADMIN");
+  const sesion = await requerir("ADMIN");
+  if (await esDemo(sesion.empresaId)) redirect(conMensaje("/usuarios", "error", "En la demo no se pueden crear usuarios"));
   const email = txt(fd, "email").toLowerCase();
   const password = String(fd.get("password") ?? "");
   const rol = (txt(fd, "rol") in ROLES ? txt(fd, "rol") : "TECNICO") as Rol;
@@ -42,6 +44,7 @@ async function crearUsuario(fd: FormData) {
 async function cambiarUsuario(fd: FormData) {
   "use server";
   const s = await requerir("ADMIN");
+  if (await esDemo(s.empresaId)) redirect(conMensaje("/usuarios", "error", "En la demo no se pueden cambiar usuarios"));
   const id = txt(fd, "id");
   if (id === s.id) redirect(conMensaje("/usuarios", "error", "No puedes darte de baja ni cambiar tu propia contraseña aquí"));
   const password = String(fd.get("password") ?? "");

@@ -77,6 +77,8 @@ model Empresa {
   longitud     Float?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  /// Empresa de demostración creada con «Ver demo»: datos inventados, no emite facturas reales y caduca.
+  demo         Boolean  @default(false)
 
   /// Suscripción. Vacío pruebaHasta y sin suscripción = sin límite (la empresa propia).
   plan                Plan              @default(AUTONOMO)
@@ -102,6 +104,7 @@ model Empresa {
   visitas   Visita[]
   series    SerieFactura[]
   facturas  Factura[]
+  movimientosStock MovimientoStock[]
   registros RegistroVerifactu[]
 }
 
@@ -213,6 +216,7 @@ model Piscina {
   updatedAt     DateTime       @updatedAt
   paradas       ParadaRuta[]
   visitas       Visita[]
+  fotos         FotoPiscina[]
 
   @@index([empresaId, clienteId])
 }
@@ -250,9 +254,16 @@ model Producto {
   /// Lo cobra aparte de la cuota (si no, va incluido).
   facturable Boolean          @default(true)
   activo     Boolean          @default(true)
+  /// Lleva control de existencias (se activa con la primera entrada o recuento).
+  controlStock Boolean        @default(false)
+  /// Desde cuándo se descuentan los partes de visita de las existencias.
+  stockDesde DateTime?
+  /// Avisar de reponer cuando las existencias bajen de esta cantidad.
+  stockMinimo Decimal?        @db.Decimal(10, 3)
   createdAt  DateTime         @default(now())
   updatedAt  DateTime         @updatedAt
   usos       ProductoVisita[]
+  movimientos MovimientoStock[]
 
   @@index([empresaId, nombre])
 }
@@ -490,4 +501,40 @@ model RegistroVerifactu {
 
   @@unique([empresaId, secuencia])
   @@index([estadoEnvio, secuencia])
+}
+
+enum TipoMovimientoStock {
+  ENTRADA // compra o reposición del almacén
+  AJUSTE // recuento: diferencia entre lo contado y lo que decía la app
+}
+
+/// Entradas y recuentos del almacén. Lo gastado sale de los partes de visita (ProductoVisita).
+model MovimientoStock {
+  empresa    Empresa             @relation(fields: [empresaId], references: [id])
+  empresaId  Int                 @default(dbgenerated("falta_empresa()"))
+  id         String              @id @default(cuid())
+  producto   Producto            @relation(fields: [productoId], references: [id])
+  productoId String
+  tipo       TipoMovimientoStock
+  /// Positiva en entradas; en recuentos, la diferencia (puede ser negativa).
+  cantidad   Decimal             @db.Decimal(10, 3)
+  nota       String?
+  /// Quién lo apuntó (nombre, para el historial).
+  apuntadoPor String?
+  fecha      DateTime            @default(now())
+
+  @@index([empresaId, productoId])
+}
+
+/// Fotos del equipo de la piscina: depuradora, filtro, bomba, clorador, cuadro eléctrico…
+model FotoPiscina {
+  id          String   @id @default(cuid())
+  piscina     Piscina  @relation(fields: [piscinaId], references: [id])
+  piscinaId   String
+  ruta        String
+  tipo        String
+  descripcion String?
+  createdAt   DateTime @default(now())
+
+  @@index([piscinaId])
 }

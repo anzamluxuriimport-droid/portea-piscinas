@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { supabaseConfig } from "./config";
 
@@ -72,4 +72,17 @@ export async function leer(clave: string): Promise<Uint8Array> {
     return new Uint8Array(await res.arrayBuffer());
   }
   return readFile(/*turbopackIgnore: true*/ rutaLocal(clave));
+}
+
+/** Borra un fichero. Solo para lo que no es un registro (fotos del equipo de la piscina); partes, firmas y facturas no se borran. */
+export async function borrar(clave: string) {
+  comprobar(clave);
+  if (!clave.startsWith("equipos/")) throw new Error("Este documento no se puede borrar");
+  const s = supabase();
+  if (s) {
+    const res = await fetch(`${s.url}/storage/v1/object/${s.bucket}/${clave}`, { method: "DELETE", headers: { Authorization: `Bearer ${s.clave}`, apikey: s.clave } });
+    if (!res.ok && res.status !== 404) throw new Error(`No se pudo borrar el documento (${res.status})`);
+    return;
+  }
+  await rm(/*turbopackIgnore: true*/ rutaLocal(clave), { force: true });
 }

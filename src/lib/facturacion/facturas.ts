@@ -275,6 +275,7 @@ export async function emitirFactura(facturaId: string) {
       });
       if (f.estado !== "BORRADOR") throw new ErrorFactura("La factura ya está emitida");
       const empresa = await tx.empresa.findFirst();
+      if (empresa?.demo) throw new ErrorFactura("En la demo no se emiten facturas: son datos de ejemplo. Puedes ver el borrador en PDF.");
       const c = datosCliente(f.cliente);
       const t = totalesDe(f.lineas);
       const { tipo, problemas } = problemasParaEmitir({ tipo: f.tipo, lineas: f.lineas, total: t.total }, c, empresa);

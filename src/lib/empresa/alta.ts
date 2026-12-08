@@ -5,6 +5,7 @@ import { hashPassword } from "@/lib/auth";
 import { nifValido } from "@/lib/formularios";
 import { emailValido } from "@/lib/piscinas";
 import { finPrueba, type Plan } from "./suscripcion";
+import { VERSION_LEGAL } from "@/lib/legal";
 
 export class ErrorAlta extends Error {}
 
@@ -22,6 +23,8 @@ export type DatosAlta = {
   password: string;
   /** El nombre de la persona también es el de un técnico (autónomos que hacen ellos mismos las visitas). */
   tambienTecnico: boolean;
+  /** Ha aceptado las condiciones generales y el contrato de encargo del tratamiento. */
+  aceptaCondiciones: boolean;
 };
 
 /** Comprueba los datos del alta. Devuelve el primer problema o null. */
@@ -31,6 +34,7 @@ export function problemaAlta(d: DatosAlta): string | null {
   if (!d.nombre) return "Escribe tu nombre";
   if (!emailValido(d.email)) return "Revisa el email";
   if (d.password.length < 10) return "La contraseña debe tener al menos 10 caracteres";
+  if (!d.aceptaCondiciones) return "Para darte de alta tienes que aceptar las condiciones y el encargo del tratamiento";
   return null;
 }
 
@@ -64,6 +68,10 @@ export async function altaEmpresa(d: DatosAlta, ahora = new Date()) {
           email,
           plan: d.plan,
           pruebaHasta: finPrueba(ahora),
+          condicionesAceptadasEn: ahora,
+          condicionesVersion: VERSION_LEGAL,
+          encargoAceptadoEn: ahora,
+          encargoVersion: VERSION_LEGAL,
         },
       });
       const tecnico = d.tambienTecnico

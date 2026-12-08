@@ -3,23 +3,13 @@ import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { evaluar, type Medida, type Valores } from "@/lib/visitas/calidad-agua";
 import { leerMedida } from "@/lib/visitas/parte";
 import { guardarVisita } from "./acciones";
+import { reducirFoto } from "@/lib/visitas/reducir-foto";
 
 type MedidaUI = { clave: Medida; nombre: string; unidad: string; rango: string; ayuda: string | null; anterior: number | null };
 type Producto = { id: string; nombre: string; unidad: string; grupo: string };
 type Foto = { blob: Blob; url: string };
 
-/** Reduce la foto en el móvil (lado mayor 1600 px, JPEG) para que el envío sea rápido y quepa en el límite. */
-async function reducir(archivo: File): Promise<Blob> {
-  const bmp = await createImageBitmap(archivo).catch(() => null);
-  if (!bmp) return archivo;
-  const escala = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-  const c = document.createElement("canvas");
-  c.width = Math.round(bmp.width * escala);
-  c.height = Math.round(bmp.height * escala);
-  c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-  bmp.close();
-  return new Promise((ok) => c.toBlob((b) => ok(b ?? archivo), "image/jpeg", 0.8));
-}
+const reducir = reducirFoto;
 
 const numero = (n: number) => n.toLocaleString("es-ES", { maximumFractionDigits: 2 });
 

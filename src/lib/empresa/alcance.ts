@@ -11,13 +11,14 @@
 export class ErrorEmpresa extends Error {}
 
 /** Tablas con columna empresaId. */
-export const MODELOS_EMPRESA = new Set(["Usuario", "Tecnico", "Cliente", "Piscina", "ParadaRuta", "Producto", "Visita", "SerieFactura", "Factura", "RegistroVerifactu"]);
+export const MODELOS_EMPRESA = new Set(["Usuario", "Tecnico", "Cliente", "Piscina", "ParadaRuta", "Producto", "Visita", "SerieFactura", "Factura", "RegistroVerifactu", "MovimientoStock"]);
 
 /** Tablas hijas: su empresa es la de la tabla madre (relación y campo que la enlaza). */
 export const MODELOS_HIJOS: Record<string, { relacion: string; campo: string; madre: string }> = {
   FotoVisita: { relacion: "visita", campo: "visitaId", madre: "Visita" },
   ProductoVisita: { relacion: "visita", campo: "visitaId", madre: "Visita" },
   LineaFactura: { relacion: "factura", campo: "facturaId", madre: "Factura" },
+  FotoPiscina: { relacion: "piscina", campo: "piscinaId", madre: "Piscina" },
 };
 
 /** Tablas comunes de la plataforma, sin empresa. */

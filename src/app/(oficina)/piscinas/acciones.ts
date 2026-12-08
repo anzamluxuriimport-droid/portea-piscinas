@@ -8,6 +8,8 @@ import { TIPOS_PISCINA, TRATAMIENTOS, UBICACIONES } from "@/lib/piscinas";
 import { leerCoordenadas } from "@/lib/rutas";
 import { localizarDireccion } from "@/lib/geo/localizar";
 import { conMensaje } from "@/components/Mensaje";
+import { archivos, ErrorFoto, guardarFotoEquipo, MAX_FOTOS_EQUIPO } from "@/lib/visitas/fotos";
+import { borrar as borrarArchivo } from "@/lib/storage";
 import type { TipoPiscina, Tratamiento, Ubicacion } from "@/generated/prisma/enums";
 
 function datosPiscina(fd: FormData) {
@@ -134,4 +136,35 @@ export async function bajaPiscina(fd: FormData) {
   revalidatePath("/piscinas");
   revalidatePath("/rutas");
   redirect(conMensaje(`/piscinas/${id}`, "ok", activa ? "Piscina reactivada. Vuelve a ponerla en una ruta." : "Piscina dada de baja y quitada de las rutas"));
+}
+
+/** Sube fotos del equipo de la piscina (ya reducidas en el navegador). */
+export async function subirFotosEquipo(fd: FormData): Promise<{ error?: string }> {
+  const s = await requerir(...OFICINA);
+  const piscinaId = txt(fd, "piscinaId");
+  const descripcion = txt(fd, "descripcion").slice(0, 120) || null;
+  const piscina = await db.piscina.findUnique({ where: { id: piscinaId }, select: { id: true, _count: { select: { fotos: true } } } });
+  if (!piscina) return { error: "Piscina no encontrada" };
+  const lista = archivos(fd, "fotos");
+  if (!lista.length) return { error: "Elige al menos una foto" };
+  if (piscina._count.fotos + lista.length > MAX_FOTOS_EQUIPO) return { error: `Como máximo ${MAX_FOTOS_EQUIPO} fotos por piscina` };
+  try {
+    const fotos = await Promise.all(lista.map((f) => guardarFotoEquipo(s.empresaId, f)));
+    await db.fotoPiscina.createMany({ data: fotos.map((f) => ({ ...f, piscinaId: piscina.id, descripcion })) });
+  } catch (e) {
+    return { error: e instanceof ErrorFoto ? e.message : "No se han podido guardar las fotos. Prueba otra vez." };
+  }
+  revalidatePath(`/piscinas/${piscina.id}`);
+  return {};
+}
+
+export async function borrarFotoEquipo(fd: FormData) {
+  await requerir(...OFICINA);
+  const id = txt(fd, "id");
+  const f = await db.fotoPiscina.findUnique({ where: { id }, select: { id: true, ruta: true, piscinaId: true } });
+  if (!f) redirect("/piscinas");
+  await db.fotoPiscina.delete({ where: { id: f.id } });
+  await borrarArchivo(f.ruta).catch(() => undefined);
+  revalidatePath(`/piscinas/${f.piscinaId}`);
+  redirect(conMensaje(`/piscinas/${f.piscinaId}`, "ok", "Foto borrada"));
 }

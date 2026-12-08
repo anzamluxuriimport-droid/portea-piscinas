@@ -10,7 +10,8 @@ import { Icono } from "@/components/Iconos";
 import { MapaRuta } from "@/components/MapaRuta";
 import { aInputMadrid, verFecha } from "@/lib/formularios";
 import { CamposPiscina } from "../FormPiscina";
-import { bajaPiscina, guardarPiscina } from "../acciones";
+import { bajaPiscina, borrarFotoEquipo, guardarPiscina } from "../acciones";
+import { SubirFotosEquipo } from "@/components/piscinas/SubirFotosEquipo";
 import { listasFormulario } from "../datos";
 
 export const metadata: Metadata = { title: "Piscina" };
@@ -23,6 +24,7 @@ export default async function FichaPiscina({ params, searchParams }: { params: P
     include: { cliente: true, paradas: { orderBy: { diaSemana: "asc" }, include: { tecnico: { select: { id: true, nombre: true, color: true } } } } },
   });
   if (!x) notFound();
+  const fotos = await db.fotoPiscina.findMany({ where: { piscinaId: x.id }, orderBy: { createdAt: "asc" } });
   const visitas = await db.visita.findMany({ where: { piscinaId: x.id }, orderBy: { fecha: "desc" }, take: 8, include: { tecnico: { select: { nombre: true } } } });
   const dias = new Map(x.paradas.map((d) => [d.diaSemana, d.tecnicoId]));
   const listas = p.editar ? await listasFormulario(x.paradas.map((d) => d.tecnicoId)) : null;
@@ -89,6 +91,30 @@ export default async function FichaPiscina({ params, searchParams }: { params: P
               ) : (
                 <p className="suave">{x.activa ? "Aún no tiene días de visita." : "Dada de baja: no sale en ninguna ruta."}</p>
               )}
+            </section>
+            <section className="tarjeta">
+              <h2>Fotos del equipo</h2>
+              <p className="suave pequeno" style={{ marginTop: 0 }}>Depuradora, filtro, bomba, clorador, cuadro eléctrico… Los técnicos las ven al hacer el parte.</p>
+              {fotos.length > 0 && (
+                <div className="miniaturas grandes">
+                  {fotos.map((f) => (
+                    <figure key={f.id} className="foto-equipo">
+                      <a href={`/fotos/equipo/${f.id}`} target="_blank" rel="noopener" className="miniatura">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={`/fotos/equipo/${f.id}`} alt={f.descripcion ?? "Equipo de la piscina"} loading="lazy" />
+                      </a>
+                      <figcaption className="suave pequeno">
+                        {f.descripcion}
+                        <form action={borrarFotoEquipo} className="en-linea">
+                          <input type="hidden" name="id" value={f.id} />
+                          <button className="enlace pequeno" type="submit">Borrar</button>
+                        </form>
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
+              )}
+              <SubirFotosEquipo piscinaId={x.id} />
             </section>
             <section className="tarjeta">
               <h2>Libro de registro</h2>
