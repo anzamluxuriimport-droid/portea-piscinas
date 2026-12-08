@@ -1,0 +1,108 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { OFICINA, requerir } from "@/lib/auth";
+import { llevaLibroRegistro, TIPOS_PISCINA, TRATAMIENTOS, UBICACIONES, verEuros, verVolumen } from "@/lib/piscinas";
+import { enlaceGoogleMapsPunto, nombreDia } from "@/lib/rutas";
+import { Mensaje, type ParamsMensaje } from "@/components/Mensaje";
+import { Icono } from "@/components/Iconos";
+import { MapaRuta } from "@/components/MapaRuta";
+import { CamposPiscina } from "../FormPiscina";
+import { bajaPiscina, guardarPiscina } from "../acciones";
+import { listasFormulario } from "../datos";
+
+export const metadata: Metadata = { title: "Piscina" };
+
+export default async function FichaPiscina({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<ParamsMensaje & { editar?: string }> }) {
+  await requerir(...OFICINA);
+  const [{ id }, p] = await Promise.all([params, searchParams]);
+  const x = await db.piscina.findUnique({
+    where: { id },
+    include: { cliente: true, paradas: { orderBy: { diaSemana: "asc" }, include: { tecnico: { select: { id: true, nombre: true, color: true } } } } },
+  });
+  if (!x) notFound();
+  const dias = new Map(x.paradas.map((d) => [d.diaSemana, d.tecnicoId]));
+  const listas = p.editar ? await listasFormulario(x.paradas.map((d) => d.tecnicoId)) : null;
+  const situada = x.latitud != null && x.longitud != null;
+  return (
+    <>
+      <div className="cabecera">
+        <div>
+          <div className="migas"><Link href="/piscinas">Piscinas</Link> / <Link href={`/clientes/${x.cliente.id}`}>{x.cliente.nombre}</Link> /</div>
+          <h1>{x.nombre} {!x.activa && <span className="etiqueta error">De baja</span>}</h1>
+          <p className="suave">{x.direccion}, {x.codigoPostal} {x.municipio} ({x.provincia})</p>
+        </div>
+        <div className="acciones" style={{ marginTop: 0 }}>
+          <a className="boton secundario" href={enlaceGoogleMapsPunto({ ...x, lat: x.latitud, lng: x.longitud })} target="_blank" rel="noopener"><Icono.navegar /> Cómo llegar</a>
+          {!p.editar && <Link className="boton secundario" href={`/piscinas/${x.id}?editar=1`}>Editar</Link>}
+        </div>
+      </div>
+      <Mensaje {...p} />
+
+      {listas ? (
+        <form action={guardarPiscina} className="tarjeta">
+          <input type="hidden" name="id" value={x.id} />
+          <CamposPiscina p={x} clientes={listas.clientes} tecnicos={listas.tecnicos} dias={dias} />
+          <div className="acciones">
+            <button type="submit">Guardar</button>
+            <Link className="boton secundario" href={`/piscinas/${x.id}`}>Cancelar</Link>
+          </div>
+        </form>
+      ) : (
+        <div className="dos-columnas">
+          <div>
+            <section className="tarjeta">
+              <h2>Ficha</h2>
+              <dl className="ficha">
+                <dt>Tipo</dt>
+                <dd>
+                  {TIPOS_PISCINA[x.tipo]} · {UBICACIONES[x.ubicacion]}
+                  {llevaLibroRegistro(x.tipo) && <div><span className="etiqueta agua" style={{ marginTop: 4 }}>Libro de registro de Sanidad (RD 742/2013)</span></div>}
+                </dd>
+                <dt>Volumen</dt><dd>{verVolumen(x.volumenM3) || "—"}</dd>
+                <dt>Tratamiento</dt><dd>{TRATAMIENTOS[x.tratamiento]}</dd>
+                <dt>Cuota</dt><dd>{x.precioMensual != null ? `${verEuros(x.precioMensual)}/mes + IVA` : "—"}</dd>
+                <dt>Equipo</dt><dd style={{ whiteSpace: "pre-line" }}>{x.equipo || "—"}</dd>
+                <dt>Acceso</dt><dd style={{ whiteSpace: "pre-line" }}>{x.acceso || "—"}</dd>
+                {x.notas && (<><dt>Notas</dt><dd style={{ whiteSpace: "pre-line" }}>{x.notas}</dd></>)}
+                <dt>Cliente</dt><dd><Link href={`/clientes/${x.cliente.id}`}>{x.cliente.nombre}</Link>{x.cliente.telefono ? ` · ${x.cliente.telefono}` : ""}</dd>
+              </dl>
+            </section>
+            <section className="tarjeta">
+              <div className="tarjeta-cabecera">
+                <h2>Días de visita</h2>
+                {x.activa && <Link className="pequeno" href={`/piscinas/${x.id}?editar=1`}>Cambiar</Link>}
+              </div>
+              {x.paradas.length ? (
+                <ul className="paradas">
+                  {x.paradas.map((d) => (
+                    <li key={d.id} className="parada">
+                      <span className="numero" style={{ background: d.tecnico.color }}>{nombreDia(d.diaSemana).slice(0, 2)}</span>
+                      <div className="datos"><strong>{nombreDia(d.diaSemana)}</strong><span>{d.tecnico.nombre} · parada {d.orden}</span></div>
+                      <Link className="boton secundario pequeno" href={`/rutas?tecnico=${d.tecnico.id}&dia=${d.diaSemana}`}>Ver ruta</Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="suave">{x.activa ? "Aún no tiene días de visita." : "Dada de baja: no sale en ninguna ruta."}</p>
+              )}
+            </section>
+          </div>
+          <div>
+            {situada ? (
+              <MapaRuta puntos={[{ id: x.id, nombre: x.nombre, lat: x.latitud!, lng: x.longitud!, color: "#0e7490", etiqueta: "" }]} bajo />
+            ) : (
+              <p className="mensaje aviso">Esta piscina no está en el mapa. <Link href={`/piscinas/${x.id}?editar=1`}>Pega sus coordenadas</Link> para ordenarla bien en la ruta.</p>
+            )}
+            <form action={bajaPiscina} className="acciones">
+              <input type="hidden" name="id" value={x.id} />
+              <input type="hidden" name="activa" value={x.activa ? "0" : "1"} />
+              <button className={x.activa ? "peligro pequeno" : "secundario pequeno"} type="submit">{x.activa ? "Dar de baja la piscina" : "Reactivar"}</button>
+            </form>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}

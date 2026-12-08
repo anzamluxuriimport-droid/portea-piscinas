@@ -1,0 +1,68 @@
+import Link from "next/link";
+import { OFICINA, requerir } from "@/lib/auth";
+import { salir } from "@/lib/acciones-comunes";
+import { accesoEmpresa } from "@/lib/empresa/acceso";
+import { Menu, type Grupo } from "@/components/Menu";
+import { Marca } from "@/components/Marca";
+
+export default async function LayoutOficina({ children }: { children: React.ReactNode }) {
+  const s = await requerir(...OFICINA);
+  const a = await accesoEmpresa(s.empresaId);
+  const grupos: Grupo[] = [
+    {
+      titulo: "Trabajo",
+      enlaces: [
+        { href: "/panel", texto: "Panel", icono: "panel" },
+        { href: "/rutas", texto: "Rutas", icono: "ruta" },
+        ...(s.tecnicoId ? [{ href: "/tecnico", texto: "Mi ruta de hoy", icono: "navegar" as const }] : []),
+      ],
+    },
+    {
+      titulo: "Datos",
+      enlaces: [
+        { href: "/piscinas", texto: "Piscinas", icono: "piscina" },
+        { href: "/clientes", texto: "Clientes", icono: "clientes" },
+        { href: "/tecnicos", texto: "Técnicos", icono: "tecnicos" },
+      ],
+    },
+    {
+      titulo: "Empresa",
+      enlaces: [
+        { href: "/empresa", texto: "Empresa", icono: "empresa" },
+        ...(s.rol === "ADMIN" ? [{ href: "/usuarios", texto: "Usuarios", icono: "usuarios" as const }] : []),
+      ],
+    },
+  ];
+  return (
+    <>
+      <header className="barra">
+        <div className="barra-interior">
+          <Marca href="/panel" />
+          <form action={salir} className="sesion ocultar-escritorio" style={{ marginLeft: "auto" }}>
+            <button className="secundario pequeno" type="submit">Salir</button>
+          </form>
+        </div>
+        <Menu grupos={grupos} />
+        <div className="sesion solo-escritorio">
+          <span>{s.nombre}</span>
+          <form action={salir}><button className="secundario pequeno" type="submit" style={{ width: "100%" }}>Salir</button></form>
+        </div>
+      </header>
+      <div className="columna">
+        {a.tipo === "prueba" && (
+          <div className="franja" role="note">
+            Prueba gratis: te quedan <strong>{a.dias} {a.dias === 1 ? "día" : "días"}</strong>.{" "}
+            {s.rol === "ADMIN" && <Link href="/suscripcion">Ver planes</Link>}
+          </div>
+        )}
+        {a.tipo === "impagada" && (
+          <div className="franja" role="alert">
+            No se ha podido cobrar la suscripción. {s.rol === "ADMIN" ? <Link href="/suscripcion">Revisar</Link> : "Avisa a la administración."}
+          </div>
+        )}
+        <main className="contenedor">{children}</main>
+        <footer className="pie">© 2026 Portea Labs SL · Portea Piscinas</footer>
+      </div>
+    </>
+  );
+}
