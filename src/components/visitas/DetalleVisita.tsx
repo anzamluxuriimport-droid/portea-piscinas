@@ -22,7 +22,7 @@ export function DetalleVisita({ v, urlFoto, urlFirma }: { v: VisitaCompleta; url
         <h2>Agua</h2>
         <div className="tabla">
           <table>
-            <thead><tr><th>Parámetro</th><th>Valor</th><th>Correcto</th><th>Estado</th></tr></thead>
+            <thead><tr><th>Parámetro</th><th>Valor</th><th>Correcto</th></tr></thead>
             <tbody>
               {claves.map((c) => {
                 const val = v[c];
@@ -30,17 +30,21 @@ export function DetalleVisita({ v, urlFoto, urlFirma }: { v: VisitaCompleta; url
                 return (
                   <tr key={c}>
                     <td>{PARAMETROS[c].nombre}</td>
-                    <td><strong>{val != null ? verMedida(c, val) : "—"}</strong></td>
+                    <td>
+                      <strong>{val != null ? verMedida(c, val) : "—"}</strong>
+                      {e && <div><span className={`etiqueta ${e === "ok" ? "ok" : e === "fuera" ? "aviso" : "error"}`}>{ESTADO[e]}</span></div>}
+                    </td>
                     <td className="suave">{rangoTexto(c)}</td>
-                    <td>{e ? <span className={`etiqueta ${e === "ok" ? "ok" : e === "fuera" ? "aviso" : "error"}`}>{ESTADO[e]}</span> : <span className="suave">No medido</span>}</td>
                   </tr>
                 );
               })}
               <tr>
                 <td>Transparencia (desagüe de fondo visible)</td>
-                <td><strong>{v.transparente == null ? "—" : v.transparente ? "Sí" : "No"}</strong></td>
+                <td>
+                  <strong>{v.transparente == null ? "—" : v.transparente ? "Sí" : "No"}</strong>
+                  {v.transparente != null && <div><span className={`etiqueta ${v.transparente ? "ok" : "error"}`}>{v.transparente ? "Correcto" : "Cierre del vaso"}</span></div>}
+                </td>
                 <td className="suave">Bien visible</td>
-                <td>{v.transparente == null ? <span className="suave">No anotado</span> : <span className={`etiqueta ${v.transparente ? "ok" : "error"}`}>{v.transparente ? "Correcto" : "Cierre del vaso"}</span>}</td>
               </tr>
             </tbody>
           </table>

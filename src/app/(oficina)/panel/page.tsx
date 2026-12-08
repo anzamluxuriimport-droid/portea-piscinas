@@ -5,6 +5,7 @@ import { OFICINA, requerir } from "@/lib/auth";
 import { empresaActual } from "@/lib/empresa/contexto";
 import { DIAS, diaSemanaMadrid } from "@/lib/rutas";
 import { verEuros } from "@/lib/piscinas";
+import { aInputMadrid, fechaMadrid, verFecha } from "@/lib/formularios";
 import { Mensaje, type ParamsMensaje } from "@/components/Mensaje";
 import { Icono } from "@/components/Iconos";
 
@@ -28,6 +29,25 @@ export default async function Panel({ searchParams }: { searchParams: Promise<Pa
     db.piscina.aggregate({ where: { activa: true }, _sum: { precioMensual: true } }),
     db.paradaRuta.count(),
   ]);
+  const hace7 = new Date(Date.now() - 7 * 86400000);
+  const hace8 = new Date(Date.now() - 8 * 86400000);
+  const inicioHoy = fechaMadrid(aInputMadrid(new Date(), true))!;
+  const [malas, hechasHoy, hayVisitas, sinVisitar] = await Promise.all([
+    db.visita.findMany({
+      where: { fecha: { gte: hace7 }, fueraDeRango: true, anuladaEn: null },
+      orderBy: { fecha: "desc" },
+      take: 8,
+      select: { id: true, fecha: true, cierre: true, piscina: { select: { nombre: true, municipio: true } } },
+    }),
+    db.visita.count({ where: { fecha: { gte: inicioHoy }, anuladaEn: null } }),
+    db.visita.count({ take: 1 }),
+    db.piscina.findMany({
+      where: { activa: true, paradas: { some: {} }, visitas: { none: { fecha: { gte: hace8 }, anuladaEn: null } } },
+      orderBy: { nombre: "asc" },
+      take: 6,
+      select: { id: true, nombre: true, municipio: true },
+    }),
+  ]);
   const pasos = [
     { hecho: Boolean(empresa?.nif), texto: "Rellena los datos de tu empresa y la base de las rutas", href: "/empresa" },
     { hecho: tecnicos.length > 0, texto: "Da de alta a los técnicos", href: "/tecnicos" },
@@ -49,7 +69,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<Pa
       <Mensaje {...p} />
 
       <div className="cifras">
-        <Link className="cifra" href="/rutas"><strong>{paradasHoy.length}</strong>visitas hoy</Link>
+        <Link className="cifra" href="/rutas"><strong>{hechasHoy}/{paradasHoy.length}</strong>visitas hechas hoy</Link>
         <Link className="cifra" href="/piscinas"><strong>{piscinas}</strong>piscinas activas</Link>
         <Link className="cifra" href="/clientes"><strong>{clientes}</strong>clientes</Link>
         <Link className="cifra" href="/piscinas?ruta=sin"><strong style={sinRuta ? { color: "var(--aviso)" } : undefined}>{sinRuta}</strong>sin día de visita</Link>
@@ -100,8 +120,32 @@ export default async function Panel({ searchParams }: { searchParams: Promise<Pa
           </section>
         ) : (
           <section className="tarjeta">
-            <h2>Próximamente</h2>
-            <p className="suave">Parte de visita con fotos desde el móvil, aviso al propietario por WhatsApp o correo, libro de registro de Sanidad en PDF, productos y factura mensual.</p>
+            <div className="tarjeta-cabecera">
+              <h2>Avisos</h2>
+              <Link className="pequeno" href="/visitas?estado=fuera">Ver partes</Link>
+            </div>
+            {malas.length === 0 && (!hayVisitas || sinVisitar.length === 0) && <p className="suave">Todo en orden: sin valores fuera de rango esta semana.</p>}
+            {malas.length > 0 && (
+              <>
+                <h3 className="pequeno">Agua fuera de rango (7 días)</h3>
+                <ul className="lista-simple">
+                  {malas.map((v) => (
+                    <li key={v.id}>
+                      <Link href={`/visitas/${v.id}`}>{v.piscina.nombre}</Link> <span className="suave pequeno">{v.piscina.municipio} · {verFecha(v.fecha, false)}</span>{" "}
+                      {v.cierre ? <span className="etiqueta error">Cierre</span> : <span className="etiqueta aviso">Fuera de rango</span>}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {hayVisitas > 0 && sinVisitar.length > 0 && (
+              <>
+                <h3 className="pequeno">Con ruta y sin visita en 8 días</h3>
+                <ul className="lista-simple">
+                  {sinVisitar.map((x) => <li key={x.id}><Link href={`/piscinas/${x.id}`}>{x.nombre}</Link> <span className="suave pequeno">{x.municipio}</span></li>)}
+                </ul>
+              </>
+            )}
           </section>
         )}
       </div>

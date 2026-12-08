@@ -7,6 +7,9 @@ import { visitaCompleta } from "@/lib/visitas/consultas";
 import { DetalleVisita } from "@/components/visitas/DetalleVisita";
 import { Mensaje, type ParamsMensaje } from "@/components/Mensaje";
 import { anularVisita } from "../acciones";
+import { AvisarPropietario } from "@/components/visitas/AvisarPropietario";
+import { enlacesAviso } from "@/lib/visitas/avisos-ui";
+import { db } from "@/lib/db";
 
 export const metadata: Metadata = { title: "Parte de visita" };
 
@@ -15,6 +18,8 @@ export default async function Visita({ params, searchParams }: { params: Promise
   const [{ id }, p] = await Promise.all([params, searchParams]);
   const v = await visitaCompleta(id);
   if (!v) notFound();
+  const empresa = await db.empresa.findFirst({ select: { razonSocial: true } });
+  const aviso = enlacesAviso(v, empresa?.razonSocial ?? "");
   return (
     <>
       <div className="cabecera">
@@ -25,6 +30,15 @@ export default async function Visita({ params, searchParams }: { params: Promise
         </div>
       </div>
       <Mensaje {...p} />
+      {!v.anuladaEn && (
+        <section className="tarjeta">
+          <div className="tarjeta-cabecera">
+            <h2>Propietario</h2>
+            <a className="pequeno" href={`/v/${v.token}`} target="_blank" rel="noopener">Ver como el propietario</a>
+          </div>
+          <AvisarPropietario id={v.id} {...aviso} />
+        </section>
+      )}
       <DetalleVisita v={v} urlFoto={(f) => `/fotos/${f}`} urlFirma={v.firmaRuta ? `/fotos/firma/${v.id}` : null} />
       {!v.anuladaEn && (
         <details className="tarjeta">

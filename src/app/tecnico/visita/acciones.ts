@@ -104,3 +104,10 @@ export async function guardarVisita(fd: FormData): Promise<Resultado> {
   revalidatePath("/tecnico");
   redirect(`/tecnico/parte/${visita.id}?ok=1`);
 }
+
+/** Anota que se ha avisado al propietario (el envío lo hace el móvil con WhatsApp o el correo). */
+export async function marcarAviso(id: string, canal: "WHATSAPP" | "EMAIL") {
+  await requerir();
+  await db.visita.updateMany({ where: { id, anuladaEn: null }, data: { avisoEnviadoEn: new Date(), avisoCanal: canal } });
+  revalidatePath(`/visitas/${id}`);
+}

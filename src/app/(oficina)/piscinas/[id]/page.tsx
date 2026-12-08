@@ -8,7 +8,7 @@ import { enlaceGoogleMapsPunto, nombreDia } from "@/lib/rutas";
 import { Mensaje, type ParamsMensaje } from "@/components/Mensaje";
 import { Icono } from "@/components/Iconos";
 import { MapaRuta } from "@/components/MapaRuta";
-import { verFecha } from "@/lib/formularios";
+import { aInputMadrid, verFecha } from "@/lib/formularios";
 import { CamposPiscina } from "../FormPiscina";
 import { bajaPiscina, guardarPiscina } from "../acciones";
 import { listasFormulario } from "../datos";
@@ -89,6 +89,19 @@ export default async function FichaPiscina({ params, searchParams }: { params: P
               ) : (
                 <p className="suave">{x.activa ? "Aún no tiene días de visita." : "Dada de baja: no sale en ninguna ruta."}</p>
               )}
+            </section>
+            <section className="tarjeta">
+              <h2>Libro de registro</h2>
+              <p className="suave pequeno" style={{ marginTop: 0 }}>
+                {llevaLibroRegistro(x.tipo)
+                  ? "Obligatorio en esta piscina (RD 742/2013, art. 4.3): debe estar a disposición de Sanidad y de los usuarios."
+                  : "En una piscina privada no es obligatorio, pero puedes dárselo al propietario."}
+              </p>
+              <form action={`/piscinas/${x.id}/libro`} method="get" target="_blank" className="filtros" style={{ marginBottom: 0 }}>
+                <label className="pequeno">Desde<input type="date" name="desde" defaultValue={`${new Date().getFullYear()}-01-01`} /></label>
+                <label className="pequeno">Hasta<input type="date" name="hasta" defaultValue={aInputMadrid(new Date(), true)} /></label>
+                <button className="secundario" type="submit">Descargar PDF</button>
+              </form>
             </section>
             <section className="tarjeta">
               <div className="tarjeta-cabecera">
