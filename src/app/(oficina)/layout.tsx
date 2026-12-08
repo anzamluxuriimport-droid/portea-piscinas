@@ -4,6 +4,7 @@ import { salir } from "@/lib/acciones-comunes";
 import { accesoEmpresa } from "@/lib/empresa/acceso";
 import { Menu, type Grupo } from "@/components/Menu";
 import { Marca } from "@/components/Marca";
+import { InstalarApp } from "@/components/InstalarApp";
 import { db } from "@/lib/db";
 import { aInputMadrid, fechaMadrid } from "@/lib/formularios";
 import { centDe, euros } from "@/lib/facturacion/importes";
@@ -50,13 +51,15 @@ export default async function LayoutOficina({ children }: { children: React.Reac
       <header className="barra">
         <div className="barra-interior">
           <Marca href="/panel" />
-          <form action={salir} className="sesion ocultar-escritorio" style={{ marginLeft: "auto" }}>
-            <button className="secundario pequeno" type="submit">Salir</button>
-          </form>
+          <div className="sesion ocultar-escritorio" style={{ marginLeft: "auto" }}>
+            <InstalarApp />
+            <form action={salir}><button className="secundario pequeno" type="submit">Salir</button></form>
+          </div>
         </div>
         <Menu grupos={grupos} />
         <div className="sesion solo-escritorio">
           <span>{s.nombre}</span>
+          <InstalarApp className="secundario pequeno" />
           <form action={salir}><button className="secundario pequeno" type="submit" style={{ width: "100%" }}>Salir</button></form>
         </div>
       </header>

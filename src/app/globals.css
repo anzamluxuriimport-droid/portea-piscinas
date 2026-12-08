@@ -334,3 +334,15 @@ a.cifra:hover { border-color: var(--marca); text-decoration: none; }
 .lista-simple { padding-left: 18px; margin: 0 0 8px; }
 .lista-simple li { padding: 3px 0; }
 details.tarjeta summary { cursor: pointer; font-weight: 600; color: var(--error); }
+
+/* Botón «Descargar app» */
+.instalar-app { position: relative; display: inline-flex; }
+.instalar-ayuda {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 50; width: min(300px, 86vw);
+  display: grid; gap: 10px; padding: 12px 14px; font-size: .88rem; line-height: 1.4; text-align: left;
+  background: var(--superficie); color: var(--texto); border: 1px solid var(--borde); border-radius: 12px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / .12);
+}
+.instalar-ayuda button { justify-self: end; }
+.acceso .instalar-app { margin-top: 16px; }
+.acceso .instalar-ayuda { left: 0; right: auto; }

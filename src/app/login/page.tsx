@@ -5,6 +5,7 @@ import { txt } from "@/lib/formularios";
 import { dbGlobal } from "@/lib/db";
 import { altasAbiertas } from "@/lib/config";
 import { Marca } from "@/components/Marca";
+import { InstalarApp } from "@/components/InstalarApp";
 
 export const metadata: Metadata = { title: "Entrar" };
 export const dynamic = "force-dynamic";
@@ -31,6 +32,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           <label>Contraseña<input name="password" type="password" autoComplete="current-password" required /></label>
           <button type="submit">Entrar</button>
         </form>
+        <InstalarApp className="secundario" texto="Descargar la app en el móvil" />
         {altasAbiertas() && (
           <p className="suave" style={{ marginTop: 20, marginBottom: 0 }}>
             ¿Aún no tienes cuenta? <a href="/alta">Prueba gratis 30 días</a>
