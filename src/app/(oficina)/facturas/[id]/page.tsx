@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { OFICINA, requerir } from "@/lib/auth";
-import { aInputMadrid, verFecha } from "@/lib/formularios";
+import { aInputMadrid, fechaMadrid, verFecha } from "@/lib/formularios";
 import { calcularTotales, centDe, euros, TIPOS_IVA } from "@/lib/facturacion/importes";
 import { problemasParaEmitir } from "@/lib/facturacion/facturas";
 import { Mensaje, type ParamsMensaje } from "@/components/Mensaje";
@@ -132,7 +132,11 @@ export default async function Factura({ params, searchParams }: { params: Promis
               <form action={marcarCobro} className="acciones" style={{ marginTop: 0 }}>
                 <input type="hidden" name="id" value={f.id} />
                 <input type="hidden" name="cobrada" value={f.cobradaEn ? "0" : "1"} />
-                <span className="suave">{f.cobradaEn ? `Cobrada el ${verFecha(f.cobradaEn, false)}.` : `Pendiente de cobro${f.vencimiento ? `, vence el ${verFecha(f.vencimiento, false)}` : ""}.`}</span>
+                {!f.cobradaEn && f.vencimiento && f.vencimiento < fechaMadrid(aInputMadrid(new Date(), true))! ? (
+                  <span className="etiqueta error" role="alert">Vencida el {verFecha(f.vencimiento, false)}: sin cobrar</span>
+                ) : (
+                  <span className="suave">{f.cobradaEn ? `Cobrada el ${verFecha(f.cobradaEn, false)}.` : `Pendiente de cobro${f.vencimiento ? `, vence el ${verFecha(f.vencimiento, false)}` : ""}.`}</span>
+                )}
                 <button className={f.cobradaEn ? "secundario pequeno" : "pequeno"} type="submit">{f.cobradaEn ? "Desmarcar" : "Marcar como cobrada"}</button>
               </form>
             ) : <p className="suave">—</p>}

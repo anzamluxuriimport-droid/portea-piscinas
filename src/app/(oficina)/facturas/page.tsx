@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { OFICINA, requerir } from "@/lib/auth";
-import { aInputMadrid, verFecha } from "@/lib/formularios";
+import { aInputMadrid, fechaMadrid, verFecha } from "@/lib/formularios";
 import { centDe, euros } from "@/lib/facturacion/importes";
 import { Mensaje, type ParamsMensaje } from "@/components/Mensaje";
 import type { Prisma } from "@/generated/prisma/client";
@@ -12,20 +12,26 @@ export const metadata: Metadata = { title: "Facturas" };
 
 const ESTADOS = { BORRADOR: "Borradores", EMITIDA: "Emitidas", ANULADA: "Anuladas" } as const;
 
-export default async function Facturas({ searchParams }: { searchParams: Promise<ParamsMensaje & { estado?: string; q?: string; pendientes?: string }> }) {
+export default async function Facturas({ searchParams }: { searchParams: Promise<ParamsMensaje & { estado?: string; q?: string; pendientes?: string; vencidas?: string }> }) {
   await requerir(...OFICINA);
   const p = await searchParams;
   const estado = p.estado && p.estado in ESTADOS ? (p.estado as keyof typeof ESTADOS) : undefined;
   const q = p.q?.trim();
+  const inicioHoy = fechaMadrid(aInputMadrid(new Date(), true))!;
+  const sinCobrar: Prisma.FacturaWhereInput = { estado: "EMITIDA", cobradaEn: null, tipo: { not: "R4" } };
+  const vencida = (f: { estado: string; tipo: string; cobradaEn: Date | null; vencimiento: Date | null }) =>
+    f.estado === "EMITIDA" && f.tipo !== "R4" && !f.cobradaEn && !!f.vencimiento && f.vencimiento < inicioHoy;
   const where: Prisma.FacturaWhereInput = {
     ...(estado ? { estado } : {}),
-    ...(p.pendientes ? { estado: "EMITIDA", cobradaEn: null, tipo: { not: "R4" } } : {}),
+    ...(p.pendientes ? sinCobrar : {}),
+    ...(p.vencidas ? { ...sinCobrar, vencimiento: { lt: inicioHoy } } : {}),
     ...(q ? { OR: [{ numSerie: { contains: q, mode: "insensitive" } }, { cliente: { nombre: { contains: q, mode: "insensitive" } } }] } : {}),
   };
-  const [facturas, clientes, totales] = await Promise.all([
+  const [facturas, clientes, totales, totVencidas] = await Promise.all([
     db.factura.findMany({ where, orderBy: [{ fechaExpedicion: { sort: "desc", nulls: "first" } }, { createdAt: "desc" }], take: 300, include: { cliente: { select: { nombre: true } } } }),
     db.cliente.findMany({ where: { activo: true }, orderBy: { nombre: "asc" }, select: { id: true, nombre: true } }),
-    db.factura.aggregate({ where: { estado: "EMITIDA", cobradaEn: null, tipo: { not: "R4" } }, _sum: { total: true }, _count: true }),
+    db.factura.aggregate({ where: sinCobrar, _sum: { total: true }, _count: true }),
+    db.factura.aggregate({ where: { ...sinCobrar, vencimiento: { lt: inicioHoy } }, _sum: { total: true }, _count: true }),
   ]);
   // mes anterior por defecto (lo normal es facturar a mes vencido)
   const hoy = aInputMadrid(new Date(), true);
@@ -62,13 +68,16 @@ export default async function Facturas({ searchParams }: { searchParams: Promise
         </form>
       </div>
       <nav className="pestanas" aria-label="Estado">
-        <Link href="/facturas" aria-current={!estado && !p.pendientes ? "page" : undefined}>Todas</Link>
+        <Link href="/facturas" aria-current={!estado && !p.pendientes && !p.vencidas ? "page" : undefined}>Todas</Link>
         {Object.entries(ESTADOS).map(([k, v]) => <Link key={k} href={`/facturas?estado=${k}`} aria-current={estado === k ? "page" : undefined}>{v}</Link>)}
         <Link href="/facturas?pendientes=1" aria-current={p.pendientes ? "page" : undefined}>Pendientes de cobro ({totales._count} · {euros(centDe(totales._sum.total))})</Link>
+        <Link href="/facturas?vencidas=1" aria-current={p.vencidas ? "page" : undefined} className={totVencidas._count ? "con-alerta" : undefined}>Vencidas ({totVencidas._count} · {euros(centDe(totVencidas._sum.total))})</Link>
       </nav>
       <form className="filtros" role="search">
         <input type="search" name="q" defaultValue={q} placeholder="Número o cliente" aria-label="Buscar" />
         {estado && <input type="hidden" name="estado" value={estado} />}
+        {p.pendientes && <input type="hidden" name="pendientes" value="1" />}
+        {p.vencidas && <input type="hidden" name="vencidas" value="1" />}
         <button className="secundario" type="submit">Buscar</button>
       </form>
       <div className="tabla">
@@ -85,6 +94,7 @@ export default async function Facturas({ searchParams }: { searchParams: Promise
                   {f.estado === "BORRADOR" ? <span className="etiqueta">Borrador</span>
                     : f.estado === "ANULADA" ? <span className="etiqueta error">Anulada</span>
                     : f.cobradaEn ? <span className="etiqueta ok">Cobrada</span>
+                    : vencida(f) ? <span className="etiqueta error" title={`Venció el ${verFecha(f.vencimiento!, false)}`}>Vencida</span>
                     : <span className="etiqueta aviso">Pendiente</span>}
                 </td>
               </tr>

@@ -4,10 +4,19 @@ import { salir } from "@/lib/acciones-comunes";
 import { accesoEmpresa } from "@/lib/empresa/acceso";
 import { Menu, type Grupo } from "@/components/Menu";
 import { Marca } from "@/components/Marca";
+import { db } from "@/lib/db";
+import { aInputMadrid, fechaMadrid } from "@/lib/formularios";
+import { centDe, euros } from "@/lib/facturacion/importes";
 
 export default async function LayoutOficina({ children }: { children: React.ReactNode }) {
   const s = await requerir(...OFICINA);
   const a = await accesoEmpresa(s.empresaId);
+  const inicioHoy = fechaMadrid(aInputMadrid(new Date(), true))!;
+  const vencidas = await db.factura.aggregate({
+    where: { estado: "EMITIDA", tipo: { not: "R4" }, cobradaEn: null, vencimiento: { lt: inicioHoy } },
+    _sum: { total: true },
+    _count: true,
+  });
   const grupos: Grupo[] = [
     {
       titulo: "Trabajo",
@@ -61,6 +70,12 @@ export default async function LayoutOficina({ children }: { children: React.Reac
         {a.tipo === "impagada" && (
           <div className="franja" role="alert">
             No se ha podido cobrar la suscripción. {s.rol === "ADMIN" ? <Link href="/suscripcion">Revisar</Link> : "Avisa a la administración."}
+          </div>
+        )}
+        {vencidas._count > 0 && (
+          <div className="franja alerta" role="alert">
+            Tienes <strong>{vencidas._count} {vencidas._count === 1 ? "factura vencida" : "facturas vencidas"}</strong> sin cobrar ({euros(centDe(vencidas._sum.total))}).{" "}
+            <Link href="/facturas?vencidas=1">Ver facturas vencidas</Link>
           </div>
         )}
         <main className="contenedor">{children}</main>
