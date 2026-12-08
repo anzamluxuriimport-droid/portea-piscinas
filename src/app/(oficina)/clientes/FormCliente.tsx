@@ -40,6 +40,8 @@ export function CamposCliente({ c }: { c?: Cliente | null }) {
             valores={{ cp: c?.codigoPostal, municipio: c?.municipio, provincia: c?.provincia }}
             obligatoria={false}
           />
+          <label>Forma de pago<input name="formaPago" defaultValue={c?.formaPago ?? ""} placeholder="Domiciliación bancaria, transferencia…" /></label>
+          <label>IBAN <span className="ayuda">(opcional)</span><input name="iban" defaultValue={c?.iban ?? ""} autoComplete="off" placeholder="ES00 0000 0000 0000 0000 0000" /></label>
         </div>
       </fieldset>
       <label>Notas<textarea name="notas" defaultValue={c?.notas ?? ""} /></label>

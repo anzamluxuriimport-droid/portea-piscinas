@@ -19,3 +19,12 @@ describe("formularios", () => {
     expect(num(fd, "p")).toBe(18500.5);
   });
 });
+
+import { ibanValido } from "./formularios";
+describe("IBAN", () => {
+  it("comprueba el dígito de control", () => {
+    expect(ibanValido("ES91 2100 0418 4502 0005 1332")).toBe(true);
+    expect(ibanValido("ES91 2100 0418 4502 0005 1333")).toBe(false);
+    expect(ibanValido("ES12")).toBe(false);
+  });
+});

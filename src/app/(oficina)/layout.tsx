@@ -15,6 +15,7 @@ export default async function LayoutOficina({ children }: { children: React.Reac
         { href: "/panel", texto: "Panel", icono: "panel" },
         { href: "/rutas", texto: "Rutas", icono: "ruta" },
         { href: "/visitas", texto: "Visitas", icono: "parte" },
+        { href: "/facturas", texto: "Facturas", icono: "factura" },
         ...(s.tecnicoId ? [{ href: "/tecnico", texto: "Mi ruta de hoy", icono: "navegar" as const }] : []),
       ],
     },

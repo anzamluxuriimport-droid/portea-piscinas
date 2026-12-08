@@ -32,7 +32,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<Pa
   const hace7 = new Date(Date.now() - 7 * 86400000);
   const hace8 = new Date(Date.now() - 8 * 86400000);
   const inicioHoy = fechaMadrid(aInputMadrid(new Date(), true))!;
-  const [malas, hechasHoy, hayVisitas, sinVisitar] = await Promise.all([
+  const [malas, hechasHoy, hayVisitas, sinVisitar, vencidas] = await Promise.all([
     db.visita.findMany({
       where: { fecha: { gte: hace7 }, fueraDeRango: true, anuladaEn: null },
       orderBy: { fecha: "desc" },
@@ -46,6 +46,12 @@ export default async function Panel({ searchParams }: { searchParams: Promise<Pa
       orderBy: { nombre: "asc" },
       take: 6,
       select: { id: true, nombre: true, municipio: true },
+    }),
+    db.factura.findMany({
+      where: { estado: "EMITIDA", tipo: { not: "R4" }, cobradaEn: null, vencimiento: { lt: inicioHoy } },
+      orderBy: { vencimiento: "asc" },
+      take: 6,
+      select: { id: true, numSerie: true, total: true, vencimiento: true, cliente: { select: { nombre: true } } },
     }),
   ]);
   const pasos = [
@@ -124,7 +130,17 @@ export default async function Panel({ searchParams }: { searchParams: Promise<Pa
               <h2>Avisos</h2>
               <Link className="pequeno" href="/visitas?estado=fuera">Ver partes</Link>
             </div>
-            {malas.length === 0 && (!hayVisitas || sinVisitar.length === 0) && <p className="suave">Todo en orden: sin valores fuera de rango esta semana.</p>}
+            {vencidas.length > 0 && (
+              <>
+                <h3 className="pequeno">Facturas vencidas sin cobrar</h3>
+                <ul className="lista-simple">
+                  {vencidas.map((f) => (
+                    <li key={f.id}><Link href={`/facturas/${f.id}`}>{f.numSerie}</Link> <span className="suave pequeno">{f.cliente.nombre} · {verEuros(f.total)} · venció el {verFecha(f.vencimiento, false)}</span></li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {malas.length === 0 && vencidas.length === 0 && (!hayVisitas || sinVisitar.length === 0) && <p className="suave">Todo en orden: sin valores fuera de rango esta semana.</p>}
             {malas.length > 0 && (
               <>
                 <h3 className="pequeno">Agua fuera de rango (7 días)</h3>

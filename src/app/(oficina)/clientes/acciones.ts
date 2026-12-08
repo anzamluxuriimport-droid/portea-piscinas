@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { OFICINA, requerir } from "@/lib/auth";
-import { nifValido, opc, txt } from "@/lib/formularios";
+import { nifValido, opc, txt, ibanValido } from "@/lib/formularios";
 import { emailValido, TIPOS_CLIENTE, CANALES_AVISO } from "@/lib/piscinas";
 import { conMensaje } from "@/components/Mensaje";
 import type { CanalAviso, TipoCliente } from "@/generated/prisma/enums";
@@ -24,6 +24,8 @@ function datosCliente(fd: FormData) {
     municipio: opc(fd, "municipio"),
     provincia: opc(fd, "provincia"),
     notas: opc(fd, "notas"),
+    formaPago: opc(fd, "formaPago"),
+    iban: opc(fd, "iban")?.toUpperCase().replace(/\s+/g, "") ?? null,
   } as const;
 }
 
@@ -31,6 +33,7 @@ function problema(d: ReturnType<typeof datosCliente>) {
   if (!d.nombre) return "Escribe el nombre del cliente";
   if (d.nif && !nifValido(d.nif)) return "El NIF no es válido";
   if (d.email && !emailValido(d.email)) return "Revisa el email";
+  if (d.iban && !ibanValido(d.iban)) return "El IBAN no es válido";
   if (d.avisoPor === "WHATSAPP" && !d.telefono) return "Para avisar por WhatsApp hace falta el teléfono (o elige otro canal)";
   if (d.avisoPor === "EMAIL" && !d.email) return "Para avisar por correo hace falta el email (o elige otro canal)";
   return null;

@@ -77,3 +77,14 @@ export function nifValido(nif: string): boolean {
   }
   return /^[ABCDEFGHJNPQRSUVW]\d{7}[0-9A-J]$/.test(v);
 }
+
+/** IBAN con su dígito de control (ISO 13616, módulo 97). */
+export function ibanValido(iban: string): boolean {
+  const v = iban.toUpperCase().replace(/\s+/g, "");
+  if (!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(v)) return false;
+  if (v.startsWith("ES") && v.length !== 24) return false;
+  const reord = (v.slice(4) + v.slice(0, 4)).replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55));
+  let resto = 0;
+  for (const d of reord) resto = (resto * 10 + Number(d)) % 97;
+  return resto === 1;
+}
