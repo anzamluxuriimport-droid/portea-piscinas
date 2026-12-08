@@ -22,17 +22,17 @@ describe("almacenamiento", () => {
       llamadas.push([url, init]);
       return new Response(init?.method === "POST" ? "{}" : new Uint8Array([1, 2, 3]), { status: 200 });
     });
-    await guardar("deca/2026/a.pdf", new Uint8Array([1, 2, 3]));
+    await guardar("visitas/2026/a.jpg", new Uint8Array([1, 2, 3]));
     expect(llamadas[0][0]).toBe("https://abc.supabase.co/storage/v1/bucket");
-    expect(llamadas[1][0]).toBe("https://abc.supabase.co/storage/v1/object/documentos/deca/2026/a.pdf");
+    expect(llamadas[1][0]).toBe("https://abc.supabase.co/storage/v1/object/piscinas/visitas/2026/a.jpg");
     expect((llamadas[1][1]!.headers as Record<string, string>)["x-upsert"]).toBe("false");
-    expect(Array.from(await leer("deca/2026/a.pdf"))).toEqual([1, 2, 3]);
+    expect(Array.from(await leer("visitas/2026/a.jpg"))).toEqual([1, 2, 3]);
   });
 
   it("avisa si Supabase rechaza la subida", async () => {
     vi.stubEnv("SUPABASE_URL", "https://abc.supabase.co");
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "clave");
     vi.stubGlobal("fetch", async () => new Response("Duplicate", { status: 409 }));
-    await expect(guardar("deca/2026/a.pdf", new Uint8Array([1]))).rejects.toThrow(/409/);
+    await expect(guardar("visitas/2026/a.jpg", new Uint8Array([1]))).rejects.toThrow(/409/);
   });
 });
