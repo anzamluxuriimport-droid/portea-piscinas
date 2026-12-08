@@ -14,6 +14,7 @@ export default async function LayoutOficina({ children }: { children: React.Reac
       enlaces: [
         { href: "/panel", texto: "Panel", icono: "panel" },
         { href: "/rutas", texto: "Rutas", icono: "ruta" },
+        { href: "/visitas", texto: "Visitas", icono: "parte" },
         ...(s.tecnicoId ? [{ href: "/tecnico", texto: "Mi ruta de hoy", icono: "navegar" as const }] : []),
       ],
     },
@@ -23,6 +24,7 @@ export default async function LayoutOficina({ children }: { children: React.Reac
         { href: "/piscinas", texto: "Piscinas", icono: "piscina" },
         { href: "/clientes", texto: "Clientes", icono: "clientes" },
         { href: "/tecnicos", texto: "Técnicos", icono: "tecnicos" },
+        { href: "/productos", texto: "Productos", icono: "producto" },
       ],
     },
     {

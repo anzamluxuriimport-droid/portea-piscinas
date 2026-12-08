@@ -2,17 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requerir } from "@/lib/auth";
-import { salir } from "@/lib/acciones-comunes";
+import { aInputMadrid, fechaMadrid } from "@/lib/formularios";
 import { DIAS, diaSemanaMadrid, enlaceGoogleMapsPunto, enlaceWaze, enlacesGoogleMaps } from "@/lib/rutas";
 import { telefonoWhatsApp, TIPOS_PISCINA_CORTO, TRATAMIENTOS, verVolumen } from "@/lib/piscinas";
-import { Marca } from "@/components/Marca";
+import { CabeceraTecnico } from "./CabeceraTecnico";
 import { Icono } from "@/components/Iconos";
 
 export const metadata: Metadata = { title: "Mi ruta de hoy" };
 
 /**
  * «Mi ruta de hoy» en el móvil del técnico: sus piscinas del día en orden, con el acceso y botones para ir con Google Maps o Waze.
- * El parte de visita (mediciones, tareas, productos y fotos) llega en la semana 2.
+ * Desde cada piscina se abre el parte de visita; las ya visitadas hoy salen marcadas.
  */
 export default async function MiRuta({ searchParams }: { searchParams: Promise<{ dia?: string }> }) {
   const s = await requerir();
@@ -27,24 +27,26 @@ export default async function MiRuta({ searchParams }: { searchParams: Promise<{
         include: { piscina: { include: { cliente: { select: { nombre: true, telefono: true } } } } },
       })
     : [];
+  const inicioHoy = fechaMadrid(aInputMadrid(new Date(), true))!;
+  const hechas = dia === hoy && paradas.length
+    ? await db.visita.findMany({
+        where: { piscinaId: { in: paradas.map((x) => x.piscinaId) }, fecha: { gte: inicioHoy }, anuladaEn: null },
+        orderBy: { fecha: "desc" },
+        select: { id: true, piscinaId: true, fueraDeRango: true, creadoPorId: true },
+      })
+    : [];
+  const hecha = new Map<string, (typeof hechas)[number]>();
+  for (const v of hechas) if (!hecha.has(v.piscinaId)) hecha.set(v.piscinaId, v);
   const oficina = s.rol !== "TECNICO";
   const google = enlacesGoogleMaps(paradas.map((x) => ({ ...x.piscina, lat: x.piscina.latitud, lng: x.piscina.longitud })));
   return (
     <>
-      <header className="barra">
-        <div className="barra-interior">
-          <Marca href="/tecnico" />
-          <div className="sesion" style={{ marginLeft: "auto" }}>
-            {oficina && <Link className="boton secundario pequeno" href="/panel">Oficina</Link>}
-            <form action={salir}><button className="secundario pequeno" type="submit">Salir</button></form>
-          </div>
-        </div>
-      </header>
+      <CabeceraTecnico oficina={oficina} />
       <main className="contenedor" style={{ maxWidth: 640 }}>
         <div className="cabecera">
           <div>
             <h1>{dia === hoy ? "Mi ruta de hoy" : `Ruta del ${DIAS[dia - 1].toLowerCase()}`}</h1>
-            <p className="suave">{DIAS[dia - 1]} · {paradas.length} {paradas.length === 1 ? "piscina" : "piscinas"}</p>
+            <p className="suave">{DIAS[dia - 1]} · {paradas.length} {paradas.length === 1 ? "piscina" : "piscinas"}{dia === hoy && paradas.length > 0 && ` · ${hecha.size} hechas`}</p>
           </div>
         </div>
         <nav className="pestanas" aria-label="Día">
@@ -65,8 +67,9 @@ export default async function MiRuta({ searchParams }: { searchParams: Promise<{
         {paradas.map((x, i) => {
           const pz = { ...x.piscina, lat: x.piscina.latitud, lng: x.piscina.longitud };
           const wa = telefonoWhatsApp(x.piscina.cliente.telefono);
+          const v = hecha.get(x.piscinaId);
           return (
-            <article key={x.id} className="tarjeta visita">
+            <article key={x.id} className={`tarjeta visita${v ? " hecha" : ""}`}>
               <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                 <span className="parada" style={{ padding: 0, border: 0 }}><span className="numero">{i + 1}</span></span>
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -82,6 +85,15 @@ export default async function MiRuta({ searchParams }: { searchParams: Promise<{
                 <p className="mensaje aviso pequeno" style={{ margin: "12px 0 0", display: "flex", gap: 8 }}>
                   <Icono.llave /> <span style={{ whiteSpace: "pre-line" }}>{x.piscina.acceso}</span>
                 </p>
+              )}
+              {dia === hoy && (
+                v ? (
+                  <Link className="boton secundario parte-hecho" href={v.creadoPorId === s.id || oficina ? `/tecnico/parte/${v.id}` : "#"} style={{ width: "100%", marginTop: 12 }}>
+                    <Icono.check /> Parte hecho{v.fueraDeRango ? " · fuera de rango" : ""}
+                  </Link>
+                ) : (
+                  <Link className="boton" href={`/tecnico/visita/${x.piscinaId}`} style={{ width: "100%", marginTop: 12 }}><Icono.parte /> Hacer parte de visita</Link>
+                )
               )}
               <div className="botones">
                 <a className="boton secundario" href={enlaceGoogleMapsPunto(pz)} target="_blank" rel="noopener">Google Maps</a>

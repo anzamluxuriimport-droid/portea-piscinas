@@ -8,6 +8,7 @@ import { enlaceGoogleMapsPunto, nombreDia } from "@/lib/rutas";
 import { Mensaje, type ParamsMensaje } from "@/components/Mensaje";
 import { Icono } from "@/components/Iconos";
 import { MapaRuta } from "@/components/MapaRuta";
+import { verFecha } from "@/lib/formularios";
 import { CamposPiscina } from "../FormPiscina";
 import { bajaPiscina, guardarPiscina } from "../acciones";
 import { listasFormulario } from "../datos";
@@ -22,6 +23,7 @@ export default async function FichaPiscina({ params, searchParams }: { params: P
     include: { cliente: true, paradas: { orderBy: { diaSemana: "asc" }, include: { tecnico: { select: { id: true, nombre: true, color: true } } } } },
   });
   if (!x) notFound();
+  const visitas = await db.visita.findMany({ where: { piscinaId: x.id }, orderBy: { fecha: "desc" }, take: 8, include: { tecnico: { select: { nombre: true } } } });
   const dias = new Map(x.paradas.map((d) => [d.diaSemana, d.tecnicoId]));
   const listas = p.editar ? await listasFormulario(x.paradas.map((d) => d.tecnicoId)) : null;
   const situada = x.latitud != null && x.longitud != null;
@@ -87,6 +89,24 @@ export default async function FichaPiscina({ params, searchParams }: { params: P
               ) : (
                 <p className="suave">{x.activa ? "Aún no tiene días de visita." : "Dada de baja: no sale en ninguna ruta."}</p>
               )}
+            </section>
+            <section className="tarjeta">
+              <div className="tarjeta-cabecera">
+                <h2>Últimas visitas</h2>
+                {x.activa && <Link className="pequeno" href={`/tecnico/visita/${x.id}`}>Hacer parte</Link>}
+              </div>
+              {visitas.length ? (
+                <ul className="lista-simple">
+                  {visitas.map((v) => (
+                    <li key={v.id}>
+                      <Link href={`/visitas/${v.id}`}>{verFecha(v.fecha)}</Link>{" "}
+                      <span className="suave pequeno">{v.tecnico?.nombre}</span>{" "}
+                      {v.anuladaEn ? <span className="etiqueta">Anulada</span> : v.cierre ? <span className="etiqueta error">Cierre</span> : v.fueraDeRango ? <span className="etiqueta aviso">Fuera de rango</span> : <span className="etiqueta ok">Correcta</span>}
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="suave">Aún no hay partes de esta piscina.</p>}
+              {visitas.length > 0 && <Link className="pequeno" href={`/visitas?q=${encodeURIComponent(x.nombre)}&desde=2000-01-01`}>Ver todas</Link>}
             </section>
           </div>
           <div>

@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db, type Tx } from "@/lib/db";
 import { OFICINA, requerir } from "@/lib/auth";
-import { num, opc, txt } from "@/lib/formularios";
+import { bool, num, opc, txt } from "@/lib/formularios";
 import { TIPOS_PISCINA, TRATAMIENTOS, UBICACIONES } from "@/lib/piscinas";
 import { leerCoordenadas } from "@/lib/rutas";
 import { localizarDireccion } from "@/lib/geo/localizar";
@@ -21,6 +21,7 @@ function datosPiscina(fd: FormData) {
     nombre: txt(fd, "nombre"),
     tipo: tipo in TIPOS_PISCINA ? tipo : "PRIVADA",
     ubicacion: ubicacion in UBICACIONES ? ubicacion : "EXTERIOR",
+    climatizada: bool(fd, "climatizada"),
     direccion: txt(fd, "direccion"),
     codigoPostal: txt(fd, "codigoPostal"),
     municipio: txt(fd, "municipio"),

@@ -40,6 +40,7 @@ export function CamposPiscina({ p, clientes, tecnicos, dias = new Map(), cliente
               {Object.entries(UBICACIONES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </label>
+          <label className="check"><input type="checkbox" name="climatizada" defaultChecked={p?.climatizada ?? false} /> Agua climatizada</label>
         </div>
       </fieldset>
       <fieldset>

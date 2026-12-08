@@ -285,3 +285,50 @@ a.cifra:hover { border-color: var(--marca); text-decoration: none; }
 }
 .dias-visita .dia input:checked + span { background: var(--marca); border-color: var(--marca); color: #fff; }
 .dias-visita .dia input:focus-visible + span { box-shadow: 0 0 0 3px color-mix(in srgb, var(--marca) 25%, transparent); }
+
+/* Parte de visita (móvil) */
+.parte h2 { margin-bottom: 12px; }
+.medidas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.medida { gap: 4px; padding: 10px 12px; border: 1px solid var(--borde); border-radius: 10px; background: var(--superficie); }
+.medida .nombre { color: var(--texto); font-weight: 600; }
+.medida .campo { display: flex; align-items: center; gap: 8px; }
+.medida .campo input { font-size: 1.25rem; font-weight: 600; min-height: 48px; }
+.medida .unidad { color: var(--suave); font-weight: 500; white-space: nowrap; }
+.medida .rango { font-weight: 450; font-size: .78rem; }
+.medida.fuera { border-color: var(--aviso); background: var(--aviso-suave); }
+.medida.fuera .rango { color: var(--aviso); font-weight: 600; }
+.medida.cierre { border-color: var(--error); background: var(--error-suave); }
+.medida.cierre .rango { color: var(--error); font-weight: 600; }
+.transparencia { border: 0; padding: 0; margin: 16px 0 0; }
+.transparencia legend { font-weight: 600; margin-bottom: 8px; font-size: .9rem; }
+.avisos-agua { border-left: 4px solid var(--aviso); background: var(--aviso-suave); }
+.avisos-agua.cierre { border-left-color: var(--error); background: var(--error-suave); }
+.avisos-agua ul { margin: 0 0 12px; padding-left: 18px; }
+.avisos-agua textarea { background: var(--superficie); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { flex-direction: row; cursor: pointer; position: relative; }
+.chip input { position: absolute; opacity: 0; pointer-events: none; width: 0; }
+.chip span { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--borde); border-radius: 999px; background: var(--superficie); color: var(--texto); font-weight: 500; }
+.chip input:checked + span { background: var(--marca-suave); border-color: var(--marca); color: var(--marca-oscura); }
+.chip input:checked + span::before { content: "✓ "; margin-right: 4px; font-weight: 700; }
+.chip input:focus-visible + span { box-shadow: 0 0 0 3px color-mix(in srgb, var(--marca) 25%, transparent); }
+.fila-producto { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 8px; margin-bottom: 8px; }
+.fotos { margin-bottom: 12px; }
+.miniaturas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.miniatura { position: relative; width: 84px; height: 84px; border-radius: 10px; overflow: hidden; border: 1px solid var(--borde); display: block; }
+.miniaturas.grandes .miniatura { width: 140px; height: 140px; }
+.miniatura img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.miniatura button { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 50%; background: rgba(15, 23, 42, .7); color: #fff; border: 0; line-height: 1; }
+.anadir-foto { width: 84px; height: 84px; border: 2px dashed var(--borde); border-radius: 10px; align-items: center; justify-content: center; cursor: pointer; color: var(--marca-oscura); font-weight: 600; position: relative; }
+.anadir-foto input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.firma canvas { width: 100%; height: 160px; border: 1px dashed var(--borde); border-radius: 10px; background: #fff; touch-action: none; display: block; margin-bottom: 8px; }
+.barra-guardar { position: sticky; bottom: 0; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--fondo) 70%, transparent); }
+.barra-guardar button { min-height: 52px; font-size: 1.05rem; }
+.visita.hecha { border-left-color: var(--ok); }
+.parte-hecho { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+.lista-ok { list-style: none; padding: 0; margin: 0; }
+.lista-ok li { padding: 4px 0 4px 24px; position: relative; }
+.lista-ok li::before { content: "✓"; position: absolute; left: 0; color: var(--ok); font-weight: 700; }
+.lista-simple { padding-left: 18px; margin: 0 0 8px; }
+.lista-simple li { padding: 3px 0; }
+details.tarjeta summary { cursor: pointer; font-weight: 600; color: var(--error); }

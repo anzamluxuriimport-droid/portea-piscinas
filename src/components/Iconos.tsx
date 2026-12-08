@@ -17,4 +17,8 @@ export const Icono = {
   varita: () => (<svg {...base}><path d="m15 4 1 2 2 1-2 1-1 2-1-2-2-1 2-1z" /><path d="M4 20 14 10" /><path d="m19 13 .7 1.3L21 15l-1.3.7L19 17l-.7-1.3L17 15l1.3-.7z" /></svg>),
   telefono: () => (<svg {...base}><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /></svg>),
   llave: () => (<svg {...base}><circle cx="7.5" cy="15.5" r="4.5" /><path d="m10.7 12.3 9.8-9.8M17 6l3 3M15 8l2 2" /></svg>),
+  parte: () => (<svg {...base}><rect x="5" y="3" width="14" height="18" rx="2" /><path d="M9 3h6v3H9z" /><path d="m9 13 2 2 4-4" /></svg>),
+  producto: () => (<svg {...base}><path d="M9 3h6v3l2 3v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9l2-3z" /><path d="M7 12h10" /></svg>),
+  camara: () => (<svg {...base}><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13" r="3.5" /></svg>),
+  check: () => (<svg {...base}><path d="m5 12 5 5 9-10" /></svg>),
 };
