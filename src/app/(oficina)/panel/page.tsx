@@ -1,0 +1,110 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { db } from "@/lib/db";
+import { OFICINA, requerir } from "@/lib/auth";
+import { empresaActual } from "@/lib/empresa/contexto";
+import { DIAS, diaSemanaMadrid } from "@/lib/rutas";
+import { verEuros } from "@/lib/piscinas";
+import { Mensaje, type ParamsMensaje } from "@/components/Mensaje";
+import { Icono } from "@/components/Iconos";
+
+export const metadata: Metadata = { title: "Panel" };
+
+export default async function Panel({ searchParams }: { searchParams: Promise<ParamsMensaje> }) {
+  const s = await requerir(...OFICINA);
+  const p = await searchParams;
+  const hoy = diaSemanaMadrid();
+  const [empresa, clientes, piscinas, sinRuta, tecnicos, paradasHoy, cuotas, totalParadas] = await Promise.all([
+    db.empresa.findUnique({ where: { id: await empresaActual() }, select: { razonSocial: true, nif: true, latitud: true } }),
+    db.cliente.count({ where: { activo: true } }),
+    db.piscina.count({ where: { activa: true } }),
+    db.piscina.count({ where: { activa: true, paradas: { none: {} } } }),
+    db.tecnico.findMany({ where: { activo: true }, orderBy: { nombre: "asc" }, select: { id: true, nombre: true, color: true } }),
+    db.paradaRuta.findMany({
+      where: { diaSemana: hoy },
+      orderBy: [{ orden: "asc" }],
+      select: { tecnicoId: true, piscina: { select: { id: true, nombre: true, municipio: true } } },
+    }),
+    db.piscina.aggregate({ where: { activa: true }, _sum: { precioMensual: true } }),
+    db.paradaRuta.count(),
+  ]);
+  const pasos = [
+    { hecho: Boolean(empresa?.nif), texto: "Rellena los datos de tu empresa y la base de las rutas", href: "/empresa" },
+    { hecho: tecnicos.length > 0, texto: "Da de alta a los técnicos", href: "/tecnicos" },
+    { hecho: clientes > 0, texto: "Añade tus clientes", href: "/clientes/nuevo" },
+    { hecho: piscinas > 0, texto: "Añade sus piscinas con los días de visita", href: "/piscinas/nueva" },
+    { hecho: totalParadas > 0, texto: "Ordena las rutas de cada día en el mapa", href: "/rutas" },
+  ];
+  const pendientes = pasos.filter((x) => !x.hecho).length;
+  const primerNombre = s.nombre.split(" ")[0];
+  return (
+    <>
+      <div className="cabecera">
+        <div>
+          <h1>Hola, {primerNombre}</h1>
+          <p className="suave">{DIAS[hoy - 1]}, {new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "long" }).format(new Date())}{empresa?.razonSocial ? ` · ${empresa.razonSocial}` : ""}</p>
+        </div>
+        <Link className="boton" href="/clientes/nuevo"><Icono.mas /> Nuevo cliente</Link>
+      </div>
+      <Mensaje {...p} />
+
+      <div className="cifras">
+        <Link className="cifra" href="/rutas"><strong>{paradasHoy.length}</strong>visitas hoy</Link>
+        <Link className="cifra" href="/piscinas"><strong>{piscinas}</strong>piscinas activas</Link>
+        <Link className="cifra" href="/clientes"><strong>{clientes}</strong>clientes</Link>
+        <Link className="cifra" href="/piscinas?ruta=sin"><strong style={sinRuta ? { color: "var(--aviso)" } : undefined}>{sinRuta}</strong>sin día de visita</Link>
+        <div className="cifra"><strong>{verEuros(Number(cuotas._sum.precioMensual ?? 0))}</strong>en cuotas al mes</div>
+      </div>
+
+      <div className="dos-columnas">
+        <section className="tarjeta">
+          <div className="tarjeta-cabecera">
+            <h2>Rutas de hoy</h2>
+            <Link className="pequeno" href="/rutas">Todas las rutas</Link>
+          </div>
+          {tecnicos.length === 0 ? (
+            <p className="suave">Aún no hay técnicos.</p>
+          ) : (
+            tecnicos.map((t) => {
+              const suyas = paradasHoy.filter((x) => x.tecnicoId === t.id);
+              return (
+                <div key={t.id} style={{ marginBottom: 14 }}>
+                  <Link href={`/rutas?tecnico=${t.id}&dia=${hoy}`} style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 650, color: "var(--texto)" }}>
+                    <span className="punto" style={{ background: t.color }} />{t.nombre}
+                    <span className="suave pequeno" style={{ fontWeight: 400 }}>· {suyas.length} {suyas.length === 1 ? "visita" : "visitas"}</span>
+                  </Link>
+                  {suyas.length > 0 && (
+                    <p className="suave pequeno" style={{ margin: "4px 0 0 18px" }}>
+                      {suyas.slice(0, 6).map((x) => `${x.piscina.nombre} (${x.piscina.municipio})`).join(" → ")}{suyas.length > 6 ? ` y ${suyas.length - 6} más` : ""}
+                    </p>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </section>
+
+        {pendientes > 0 ? (
+          <section className="tarjeta">
+            <h2>Primeros pasos</h2>
+            <ol className="paradas">
+              {pasos.map((x, i) => (
+                <li key={x.href} className="parada">
+                  <span className="numero" style={{ background: x.hecho ? "var(--ok)" : "var(--borde-fuerte)" }}>{x.hecho ? "✓" : i + 1}</span>
+                  <div className="datos">
+                    {x.hecho ? <span style={{ textDecoration: "line-through" }}>{x.texto}</span> : <Link href={x.href}><strong style={{ whiteSpace: "normal" }}>{x.texto}</strong></Link>}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ) : (
+          <section className="tarjeta">
+            <h2>Próximamente</h2>
+            <p className="suave">Parte de visita con fotos desde el móvil, aviso al propietario por WhatsApp o correo, libro de registro de Sanidad en PDF, productos y factura mensual.</p>
+          </section>
+        )}
+      </div>
+    </>
+  );
+}

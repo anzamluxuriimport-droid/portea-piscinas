@@ -1,0 +1,42 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { iniciarSesion, inicioDe } from "@/lib/auth";
+import { txt } from "@/lib/formularios";
+import { dbGlobal } from "@/lib/db";
+import { altasAbiertas } from "@/lib/config";
+import { Marca } from "@/components/Marca";
+
+export const metadata: Metadata = { title: "Entrar" };
+export const dynamic = "force-dynamic";
+
+async function entrar(fd: FormData) {
+  "use server";
+  const s = await iniciarSesion(txt(fd, "email"), String(fd.get("password") ?? ""));
+  if (!s) redirect("/login?error=1");
+  redirect(inicioDe(s));
+}
+
+export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
+  if ((await dbGlobal.usuario.count()) === 0) redirect("/configuracion-inicial");
+  return (
+    <main className="acceso">
+      <div className="tarjeta">
+        <Marca />
+        <h1>Entrar</h1>
+        <p className="suave">Rutas, visitas y libro de registro de tus piscinas, en el móvil y en el ordenador.</p>
+        {error && <p className="mensaje error" role="alert">Email o contraseña incorrectos.</p>}
+        <form action={entrar} className="rejilla" style={{ gridTemplateColumns: "1fr", marginTop: 20 }}>
+          <label>Email<input name="email" type="email" autoComplete="username" required autoFocus /></label>
+          <label>Contraseña<input name="password" type="password" autoComplete="current-password" required /></label>
+          <button type="submit">Entrar</button>
+        </form>
+        {altasAbiertas() && (
+          <p className="suave" style={{ marginTop: 20, marginBottom: 0 }}>
+            ¿Aún no tienes cuenta? <a href="/alta">Prueba gratis 30 días</a>
+          </p>
+        )}
+      </div>
+    </main>
+  );
+}
