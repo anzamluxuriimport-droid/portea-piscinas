@@ -1,3 +1,4 @@
+import { PRODUCTOS_HABITUALES } from "@/lib/visitas/productos-habituales";
 import "server-only";
 import { dbGlobal } from "@/lib/db";
 import { hashPassword } from "@/lib/auth";
@@ -68,6 +69,7 @@ export async function altaEmpresa(d: DatosAlta, ahora = new Date()) {
       const tecnico = d.tambienTecnico
         ? await tx.tecnico.create({ data: { empresaId: empresa.id, nombre: d.nombre, telefono: d.telefono } })
         : null;
+      await tx.producto.createMany({ data: PRODUCTOS_HABITUALES.map((x) => ({ empresaId: empresa.id, nombre: x.nombre, unidad: x.unidad })) });
       const usuario = await tx.usuario.create({
         data: { empresaId: empresa.id, email, nombre: d.nombre, rol: "ADMIN", passwordHash, tecnicoId: tecnico?.id ?? null },
       });

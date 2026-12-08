@@ -4,6 +4,7 @@ import { empresaPlataforma } from "@/lib/config";
 import { hashPassword, iniciarSesion } from "@/lib/auth";
 import { txt } from "@/lib/formularios";
 import { Marca } from "@/components/Marca";
+import { PRODUCTOS_HABITUALES } from "@/lib/visitas/productos-habituales";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,8 @@ async function crearAdmin(fd: FormData) {
       update: {},
     });
     await tx.$executeRawUnsafe(`SELECT setval(pg_get_serial_sequence('"Empresa"', 'id'), GREATEST((SELECT MAX(id) FROM "Empresa"), 1))`);
+    if ((await tx.producto.count({ where: { empresaId } })) === 0)
+      await tx.producto.createMany({ data: PRODUCTOS_HABITUALES.map((x) => ({ empresaId, nombre: x.nombre, unidad: x.unidad })) });
     await tx.usuario.create({
       data: { empresaId, email, nombre: txt(fd, "nombre") || "Administración", rol: "ADMIN", passwordHash: await hashPassword(password) },
     });

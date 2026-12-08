@@ -5,7 +5,7 @@ import { leerMedida } from "@/lib/visitas/parte";
 import { guardarVisita } from "./acciones";
 
 type MedidaUI = { clave: Medida; nombre: string; unidad: string; rango: string; ayuda: string | null; anterior: number | null };
-type Producto = { id: string; nombre: string; unidad: string };
+type Producto = { id: string; nombre: string; unidad: string; grupo: string };
 type Foto = { blob: Blob; url: string };
 
 /** Reduce la foto en el móvil (lado mayor 1600 px, JPEG) para que el envío sea rápido y quepa en el límite. */
@@ -156,7 +156,11 @@ export function ParteVisita(props: {
               <div key={i} className="fila-producto">
                 <select name="productoId" defaultValue="" aria-label={`Producto ${i + 1}`}>
                   <option value="">Producto…</option>
-                  {props.productos.map((p) => <option key={p.id} value={p.id}>{p.nombre} ({p.unidad})</option>)}
+                  {[...new Set(props.productos.map((p) => p.grupo))].map((g) => (
+                    <optgroup key={g} label={g}>
+                      {props.productos.filter((p) => p.grupo === g).map((p) => <option key={p.id} value={p.id}>{p.nombre} ({p.unidad})</option>)}
+                    </optgroup>
+                  ))}
                 </select>
                 <input name="cantidad" inputMode="decimal" placeholder="Cantidad" aria-label={`Cantidad ${i + 1}`} />
               </div>

@@ -8,6 +8,7 @@ import { verFecha } from "@/lib/formularios";
 import { medidasPara, PARAMETROS, rangoTexto } from "@/lib/visitas/calidad-agua";
 import { TAREAS } from "@/lib/visitas/tareas";
 import { MAX_FOTOS } from "@/lib/visitas/fotos";
+import { PRODUCTOS_HABITUALES } from "@/lib/visitas/productos-habituales";
 import { CabeceraTecnico } from "../../CabeceraTecnico";
 import { ParteVisita } from "../ParteVisita";
 
@@ -22,6 +23,7 @@ export default async function NuevaVisita({ params }: { params: Promise<{ piscin
     db.visita.findFirst({ where: { piscinaId, anuladaEn: null }, orderBy: { fecha: "desc" } }),
   ]);
   if (!x || !x.activa) notFound();
+  const grupoDe = new Map(PRODUCTOS_HABITUALES.map((h) => [h.nombre, h.grupo]));
   const interior = x.ubicacion === "INTERIOR";
   const medidas = medidasPara(x.tratamiento, interior).map((c) => ({
     clave: c,
@@ -50,7 +52,7 @@ export default async function NuevaVisita({ params }: { params: Promise<{ piscin
           interior={interior}
           climatizada={x.climatizada}
           tareas={Object.entries(TAREAS).map(([clave, texto]) => ({ clave, texto }))}
-          productos={productos}
+          productos={productos.map((p) => ({ ...p, grupo: grupoDe.get(p.nombre) ?? "Otros productos" }))}
           maxFotos={MAX_FOTOS}
         />
       </main>

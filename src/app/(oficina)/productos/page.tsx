@@ -4,7 +4,9 @@ import { db } from "@/lib/db";
 import { OFICINA, requerir } from "@/lib/auth";
 import { verEuros } from "@/lib/piscinas";
 import { Mensaje, type ParamsMensaje } from "@/components/Mensaje";
-import { cambiarActivo, guardarProducto } from "./acciones";
+import { anadirHabituales, cambiarActivo, guardarProducto } from "./acciones";
+import { PRODUCTOS_HABITUALES } from "@/lib/visitas/productos-habituales";
+import { ElegirProducto } from "./ElegirProducto";
 
 export const metadata: Metadata = { title: "Productos" };
 
@@ -14,9 +16,9 @@ function Campos({ p }: { p?: Prod }) {
   return (
     <div className="rejilla">
       {p?.id && <input type="hidden" name="id" value={p.id} />}
-      <label>Nombre<input name="nombre" required maxLength={120} defaultValue={p?.nombre ?? ""} placeholder="Cloro granulado rápido" /></label>
+      <ElegirProducto nombre={p?.nombre ?? ""} lista={PRODUCTOS_HABITUALES} />
       <label>Unidad
-        <select name="unidad" defaultValue={p?.unidad ?? "kg"}>
+        <select name="unidad" id="unidad-producto" defaultValue={p?.unidad ?? "kg"}>
           {["kg", "g", "L", "ml", "ud", "pastilla", "saco"].map((u) => <option key={u}>{u}</option>)}
         </select>
       </label>
@@ -45,6 +47,13 @@ export default async function Productos({ searchParams }: { searchParams: Promis
         </div>
       </div>
       <Mensaje {...p} />
+      {!p.bajas && productos.length < PRODUCTOS_HABITUALES.length && (
+        <form action={anadirHabituales} className="tarjeta">
+          <h2>Lista completa de productos de piscina</h2>
+          <p className="suave" style={{ marginTop: 0 }}>Añade de una vez los {PRODUCTOS_HABITUALES.length} productos de piscina que falten (cloro, pH, floculante, sal, filtración, reactivos, recambios…). Luego pones tus precios y das de baja los que no uses.</p>
+          <button type="submit">Añadir los que faltan</button>
+        </form>
+      )}
       <form action={guardarProducto} className="tarjeta">
         <h2>{editando ? `Editar «${editando.nombre}»` : "Nuevo producto"}</h2>
         <Campos key={editando?.id ?? "nuevo"} p={editando} />

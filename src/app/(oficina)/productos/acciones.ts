@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { OFICINA, requerir } from "@/lib/auth";
 import { bool, num, opc, txt } from "@/lib/formularios";
 import { conMensaje } from "@/components/Mensaje";
+import { PRODUCTOS_HABITUALES } from "@/lib/visitas/productos-habituales";
 
 const IVAS = [0, 4, 10, 21];
 
@@ -33,4 +34,14 @@ export async function cambiarActivo(fd: FormData) {
   await db.producto.update({ where: { id }, data: { activo } });
   revalidatePath("/productos");
   redirect(conMensaje("/productos", "ok", activo ? "Producto reactivado" : "Producto dado de baja"));
+}
+
+/** Añade los productos habituales que la empresa aún no tenga (por nombre). */
+export async function anadirHabituales() {
+  await requerir(...OFICINA);
+  const ya = new Set((await db.producto.findMany({ select: { nombre: true } })).map((x) => x.nombre.toLowerCase()));
+  const nuevos = PRODUCTOS_HABITUALES.filter((x) => !ya.has(x.nombre.toLowerCase()));
+  if (nuevos.length) await db.producto.createMany({ data: nuevos.map((x) => ({ nombre: x.nombre, unidad: x.unidad })) });
+  revalidatePath("/productos");
+  redirect(conMensaje("/productos", "ok", `${nuevos.length} productos añadidos. Pon tus precios de venta en los que cobres aparte.`));
 }
