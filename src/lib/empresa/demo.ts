@@ -7,7 +7,8 @@ import { evaluar, type Valores } from "@/lib/visitas/calidad-agua";
 import { tokenPublico } from "@/lib/visitas/fotos";
 import { CLIENTES, EMPRESA_DEMO, PISCINAS, TECNICOS_DEMO } from "./datos-demo";
 
-export class ErrorDemo extends Error {}
+export { ErrorDemo } from "./demo-error";
+import { ErrorDemo } from "./demo-error";
 
 /** Lo que dura una demo: luego el acceso caduca. */
 export const HORAS_DEMO = 3;
@@ -47,7 +48,7 @@ function diaSemana(d: Date) {
  * Crea una empresa de demostración nueva, con datos inventados, y un usuario administrador que caduca en unas horas.
  * Cada visitante tiene la suya: puede tocar lo que quiera sin estropear la de otro.
  */
-export async function crearDemo(ahora = new Date()) {
+export async function crearDemo(ahora = new Date(), nombre = "Visitante de la demo") {
   const recientes = await dbGlobal.empresa.count({ where: { demo: true, createdAt: { gte: new Date(ahora.getTime() - 3_600_000) } } });
   if (recientes >= DEMOS_POR_HORA) throw new ErrorDemo("Ahora mismo hay muchas demos abiertas. Prueba dentro de un rato.");
   const caducaEn = new Date(ahora.getTime() + HORAS_DEMO * 3_600_000);
@@ -62,7 +63,7 @@ export async function crearDemo(ahora = new Date()) {
     const tecnicos = await Promise.all(TECNICOS_DEMO.map((t) => tx.tecnico.create({ data: { empresaId, ...t } })));
     const usuario = await tx.usuario.create({
       data: {
-        empresaId, email: `demo-${randomBytes(8).toString("hex")}@demo.portealabs.com`, nombre: "Visitante de la demo", rol: "ADMIN",
+        empresaId, email: `demo-${randomBytes(8).toString("hex")}@demo.portealabs.com`, nombre, rol: "ADMIN",
         passwordHash, caducaEn, tecnicoId: tecnicos[0].id,
       },
     });
