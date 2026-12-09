@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "Portea Piscinas",
+  "short_name": "Piscinas",
+  "description": "Rutas, partes de visita y libro de registro para empresas de mantenimiento de piscinas",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#EE6A1F",
+  "lang": "es",
+  "icons": [
+    { "src": "/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icono.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "categories": ["business", "productivity"]
+}

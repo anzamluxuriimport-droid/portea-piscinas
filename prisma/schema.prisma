@@ -1,0 +1,604 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Rol {
+  ADMIN // todo, incluidos usuarios y datos de la empresa
+  OFICINA // clientes, piscinas, rutas y técnicos
+  TECNICO // solo su ruta y sus visitas, desde el móvil
+}
+
+enum EstadoSuscripcion {
+  SIN // sin suscripción: en prueba o, si no tiene fecha de fin de prueba, sin límite
+  ACTIVA // paga cada mes
+  IMPAGADA // ha fallado un cobro: unos días de margen
+  CANCELADA // se dio de baja
+}
+
+/// Plan de pago (precio en src/lib/empresa/suscripcion.ts).
+enum Plan {
+  AUTONOMO // 1 técnico y hasta 60 piscinas
+  EQUIPO // hasta 5 técnicos, piscinas ilimitadas
+}
+
+enum TipoCliente {
+  PARTICULAR
+  COMUNIDAD // comunidad de propietarios
+  HOTEL // hotel, camping, apartamentos turísticos
+  EMPRESA // club, gimnasio, ayuntamiento u otra empresa
+}
+
+/// Por dónde se avisa al propietario al acabar cada visita.
+enum CanalAviso {
+  WHATSAPP
+  EMAIL
+  NINGUNO
+}
+
+/// RD 742/2013: las comunitarias y las de hotel son de uso público y llevan libro de registro.
+enum TipoPiscina {
+  PRIVADA // vivienda unifamiliar (uso privado tipo 3B)
+  COMUNITARIA // comunidad de propietarios (uso privado tipo 3A)
+  HOTEL // hotel, camping o turística (uso público tipo 2)
+  PUBLICA // municipal, club o gimnasio (uso público tipo 1)
+}
+
+enum Tratamiento {
+  CLORO
+  SAL // electrólisis salina
+  BROMO
+  OXIGENO // oxígeno activo
+  OTRO
+}
+
+enum Ubicacion {
+  EXTERIOR
+  INTERIOR // cubierta o climatizada
+}
+
+model Empresa {
+  id           Int      @id @default(autoincrement())
+  razonSocial  String
+  nif          String
+  direccion    String
+  codigoPostal String
+  municipio    String
+  provincia    String
+  pais         String   @default("ES")
+  telefono     String?
+  email        String?
+  /// Almacén o base de la empresa: punto de salida de las rutas (para ordenarlas por cercanía).
+  latitud      Float?
+  longitud     Float?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  /// Empresa de demostración creada con «Ver demo»: datos inventados, no emite facturas reales y caduca.
+  demo         Boolean  @default(false)
+
+  /// Suscripción. Vacío pruebaHasta y sin suscripción = sin límite (la empresa propia).
+  plan                Plan              @default(AUTONOMO)
+  pruebaHasta         DateTime?
+  suscripcion         EstadoSuscripcion @default(SIN)
+  /// Fin del periodo ya pagado (lo marca Stripe en cada cobro).
+  pagadoHasta         DateTime?
+  stripeClienteId     String?           @unique
+  stripeSuscripcionId String?           @unique
+
+  /// Condiciones generales y contrato de encargo del tratamiento (RGPD art. 28) aceptados en el alta.
+  condicionesAceptadasEn DateTime?
+  condicionesVersion     String?
+  encargoAceptadoEn      DateTime?
+  encargoVersion         String?
+
+  usuarios  Usuario[]
+  tecnicos  Tecnico[]
+  clientes  Cliente[]
+  piscinas  Piscina[]
+  paradas   ParadaRuta[]
+  productos Producto[]
+  visitas   Visita[]
+  series    SerieFactura[]
+  facturas  Factura[]
+  movimientosStock MovimientoStock[]
+  registros RegistroVerifactu[]
+  incidencias Incidencia[]
+}
+
+model Usuario {
+  empresa      Empresa   @relation(fields: [empresaId], references: [id])
+  empresaId    Int       @default(dbgenerated("falta_empresa()"))
+  id           String    @id @default(cuid())
+  /// Único en toda la app: identifica al usuario y, con él, su empresa.
+  email        String    @unique
+  nombre       String
+  passwordHash String
+  rol          Rol
+  activo       Boolean   @default(true)
+  /// Acceso temporal: a partir de esta fecha ya no puede entrar. Vacío = sin caducidad.
+  caducaEn     DateTime?
+  ultimoAcceso DateTime?
+  /// Si es técnico, su ficha (para ver su ruta).
+  tecnico      Tecnico?  @relation(fields: [tecnicoId], references: [id])
+  tecnicoId    String?   @unique
+  createdAt    DateTime  @default(now())
+  visitas      Visita[]
+  facturas     Factura[]
+  incidencias  Incidencia[]
+
+  @@index([empresaId])
+}
+
+/// Técnicos de mantenimiento: hacen las visitas. Pueden tener usuario para ver su ruta en el móvil.
+model Tecnico {
+  empresa   Empresa      @relation(fields: [empresaId], references: [id])
+  empresaId Int          @default(dbgenerated("falta_empresa()"))
+  id        String       @id @default(cuid())
+  nombre    String
+  telefono  String?
+  /// Color de sus rutas en el mapa (#rrggbb).
+  color     String       @default("#EE6A1F")
+  activo    Boolean      @default(true)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  usuario   Usuario?
+  paradas   ParadaRuta[]
+  visitas   Visita[]
+
+  @@index([empresaId])
+}
+
+/// Propietario o pagador: particular, comunidad de propietarios, hotel…
+model Cliente {
+  empresa      Empresa     @relation(fields: [empresaId], references: [id])
+  empresaId    Int         @default(dbgenerated("falta_empresa()"))
+  id           String      @id @default(cuid())
+  tipo         TipoCliente @default(PARTICULAR)
+  nombre       String
+  nif          String?
+  /// Persona de contacto (administrador de la finca, jefe de mantenimiento del hotel…).
+  contacto     String?
+  telefono     String?
+  email        String?
+  avisoPor     CanalAviso  @default(WHATSAPP)
+  /// Dirección de facturación (si está vacía, la de la piscina).
+  direccion    String?
+  codigoPostal String?
+  municipio    String?
+  provincia    String?
+  notas        String?
+  activo       Boolean     @default(true)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  piscinas     Piscina[]
+  facturas     Factura[]
+  /// Forma de pago que sale en sus facturas (p. ej. «Domiciliación bancaria», «Transferencia»).
+  formaPago    String?
+  /// IBAN para domiciliar o para mostrar en la factura.
+  iban         String?
+
+  @@index([empresaId, nombre])
+}
+
+model Piscina {
+  lineasFactura LineaFactura[]
+  empresa       Empresa        @relation(fields: [empresaId], references: [id])
+  empresaId     Int            @default(dbgenerated("falta_empresa()"))
+  id            String         @id @default(cuid())
+  cliente       Cliente        @relation(fields: [clienteId], references: [id])
+  clienteId     String
+  /// Nombre corto para la ruta: «Casa Puig», «Comunidad Les Dunes – grande»…
+  nombre        String
+  tipo          TipoPiscina    @default(PRIVADA)
+  ubicacion     Ubicacion      @default(EXTERIOR)
+  /// Agua climatizada: el RD 742/2013 fija 24–30 °C (36 °C en hidromasaje).
+  climatizada   Boolean        @default(false)
+  direccion     String
+  codigoPostal  String
+  municipio     String
+  provincia     String
+  latitud       Float?
+  longitud      Float?
+  /// Volumen de agua en m³ (sirve para calcular dosis de producto).
+  volumenM3     Decimal?       @db.Decimal(8, 1)
+  tratamiento   Tratamiento    @default(CLORO)
+  /// Equipo: depuradora, filtro, bomba, clorador salino…
+  equipo        String?
+  /// Llave, código de la puerta, perro, horario… (lo ve el técnico).
+  acceso        String?
+  /// Cuota mensual sin IVA.
+  precioMensual Decimal?       @db.Decimal(10, 2)
+  notas         String?
+  activa        Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  paradas       ParadaRuta[]
+  visitas       Visita[]
+  fotos         FotoPiscina[]
+  incidencias   Incidencia[]
+
+  @@index([empresaId, clienteId])
+}
+
+/// Ruta fija: qué técnico visita cada piscina, qué día de la semana y en qué orden.
+model ParadaRuta {
+  empresa   Empresa  @relation(fields: [empresaId], references: [id])
+  empresaId Int      @default(dbgenerated("falta_empresa()"))
+  id        String   @id @default(cuid())
+  piscina   Piscina  @relation(fields: [piscinaId], references: [id], onDelete: Cascade)
+  piscinaId String
+  tecnico   Tecnico  @relation(fields: [tecnicoId], references: [id])
+  tecnicoId String
+  /// 1 = lunes … 7 = domingo (ISO 8601).
+  diaSemana Int
+  orden     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  /// Una piscina se visita como mucho una vez cada día de la semana.
+  @@unique([piscinaId, diaSemana])
+  @@index([empresaId, tecnicoId, diaSemana, orden])
+}
+
+/// Productos que se echan o se cambian en las piscinas (cloro, pH minorador, floculante, cartuchos…).
+model Producto {
+  empresa    Empresa          @relation(fields: [empresaId], references: [id])
+  empresaId  Int              @default(dbgenerated("falta_empresa()"))
+  id         String           @id @default(cuid())
+  nombre     String
+  /// kg, L, ud, pastilla…
+  unidad     String           @default("kg")
+  /// Precio de venta por unidad, sin IVA (para cobrarlo en la factura mensual).
+  precio     Decimal?         @db.Decimal(10, 2)
+  ivaPct     Decimal          @default(21) @db.Decimal(4, 2)
+  /// Lo cobra aparte de la cuota (si no, va incluido).
+  facturable Boolean          @default(true)
+  activo     Boolean          @default(true)
+  /// Lleva control de existencias (se activa con la primera entrada o recuento).
+  controlStock Boolean        @default(false)
+  /// Desde cuándo se descuentan los partes de visita de las existencias.
+  stockDesde DateTime?
+  /// Avisar de reponer cuando las existencias bajen de esta cantidad.
+  stockMinimo Decimal?        @db.Decimal(10, 3)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  usos       ProductoVisita[]
+  movimientos MovimientoStock[]
+
+  @@index([empresaId, nombre])
+}
+
+/**
+ * Parte de visita: mediciones, tareas, productos, fotos y firma. Es también el registro de autocontrol
+ * del RD 742/2013 (art. 4.3 y anexo III): no se modifica una vez cerrado; si hay un error se anula con motivo.
+ */
+model Visita {
+  empresa            Empresa          @relation(fields: [empresaId], references: [id])
+  empresaId          Int              @default(dbgenerated("falta_empresa()"))
+  id                 String           @id @default(cuid())
+  piscina            Piscina          @relation(fields: [piscinaId], references: [id])
+  piscinaId          String
+  tecnico            Tecnico?         @relation(fields: [tecnicoId], references: [id])
+  tecnicoId          String?
+  creadoPor          Usuario          @relation(fields: [creadoPorId], references: [id])
+  creadoPorId        String
+  /// Momento de la medición (hora de Madrid al mostrarla).
+  fecha              DateTime         @default(now())
+  cloroLibre         Float?
+  cloroCombinado     Float?
+  bromo              Float?
+  ph                 Float?
+  temperatura        Float?
+  turbidez           Float?
+  isocianurico       Float?
+  redox              Float?
+  sal                Float?
+  humedadAire        Float?
+  temperaturaAire    Float?
+  /// Se ve bien el desagüe de fondo (transparencia, anexo I).
+  transparente       Boolean?
+  tareas             String[]
+  observaciones      String?
+  /// Medidas correctoras si algo estaba fuera de rango (art. 12).
+  medidasCorrectoras String?
+  fueraDeRango       Boolean          @default(false)
+  /// Alguna medida en situación de cierre del vaso (anexo I).
+  cierre             Boolean          @default(false)
+  firmaNombre        String?
+  firmaRuta          String?
+  /// Enlace público para el propietario (/v/<token>).
+  token              String           @unique
+  avisoEnviadoEn     DateTime?
+  avisoCanal         String?
+  anuladaEn          DateTime?
+  anuladaMotivo      String?
+  createdAt          DateTime         @default(now())
+  fotos              FotoVisita[]
+  productos          ProductoVisita[]
+
+  @@index([empresaId, fecha])
+  @@index([empresaId, piscinaId, fecha])
+}
+
+enum MomentoFoto {
+  ANTES
+  DESPUES
+}
+
+model FotoVisita {
+  id        String      @id @default(cuid())
+  visita    Visita      @relation(fields: [visitaId], references: [id])
+  visitaId  String
+  momento   MomentoFoto
+  ruta      String
+  tipo      String
+  createdAt DateTime    @default(now())
+
+  @@index([visitaId])
+}
+
+model ProductoVisita {
+  id             String        @id @default(cuid())
+  visita         Visita        @relation(fields: [visitaId], references: [id])
+  visitaId       String
+  producto       Producto      @relation(fields: [productoId], references: [id])
+  productoId     String
+  cantidad       Decimal       @db.Decimal(10, 3)
+  /// Precio y si se cobra en el momento de la visita (no cambia si luego cambia el producto).
+  precio         Decimal?      @db.Decimal(10, 2)
+  ivaPct         Decimal       @db.Decimal(4, 2)
+  facturable     Boolean
+  /// Línea de factura en la que se ha cobrado (vacío = pendiente de facturar).
+  lineaFactura   LineaFactura? @relation(fields: [lineaFacturaId], references: [id], onDelete: SetNull)
+  lineaFacturaId String?
+
+  @@index([visitaId])
+  @@index([lineaFacturaId])
+}
+
+enum EstadoFactura {
+  BORRADOR // se puede cambiar o borrar; no tiene número ni registro
+  EMITIDA // número, registro Verifactu encadenado y PDF: ya no se puede cambiar
+  ANULADA // emitida por error: tiene registro de anulación (el número no se reutiliza)
+}
+
+enum TipoFactura {
+  F1 // factura completa
+  F2 // factura simplificada (particular sin NIF, hasta 400 € IVA incluido)
+  R4 // rectificativa
+}
+
+enum TipoLinea {
+  CUOTA // cuota mensual de mantenimiento de una piscina
+  PRODUCTO // productos usados en las visitas
+  OTRO
+}
+
+enum TipoRegistroVerifactu {
+  ALTA
+  ANULACION
+}
+
+enum EstadoEnvioVerifactu {
+  PENDIENTE
+  CORRECTO
+  ACEPTADO_CON_ERRORES
+  INCORRECTO
+}
+
+/// Numeración correlativa por serie y año (F2027, S2027, R2027).
+model SerieFactura {
+  empresa      Empresa @relation(fields: [empresaId], references: [id])
+  empresaId    Int     @default(dbgenerated("falta_empresa()"))
+  codigo       String
+  ultimoNumero Int     @default(0)
+
+  @@id([empresaId, codigo])
+}
+
+/// Facturas a los clientes (RD 1619/2012) con registro Verifactu (RD 1007/2023).
+model Factura {
+  empresa   Empresa       @relation(fields: [empresaId], references: [id])
+  empresaId Int           @default(dbgenerated("falta_empresa()"))
+  id        String        @id @default(cuid())
+  estado    EstadoFactura @default(BORRADOR)
+  tipo      TipoFactura   @default(F1)
+  /// Serie + número, p. ej. "F2027-00001". Solo al emitir.
+  numSerie  String?
+  serie     String?
+  numero    Int?
+
+  cliente          Cliente @relation(fields: [clienteId], references: [id])
+  clienteId        String
+  /// Copia de los datos del cliente al emitir (la factura no cambia aunque cambie el cliente).
+  clienteNombre    String?
+  clienteNif       String?
+  clienteDireccion String?
+
+  /// Mes facturado (AAAA-MM), si es la factura mensual.
+  periodo         String?
+  fechaExpedicion DateTime?
+  fechaOperacion  DateTime?
+  base            Decimal   @default(0) @db.Decimal(12, 2)
+  cuota           Decimal   @default(0) @db.Decimal(12, 2)
+  total           Decimal   @default(0) @db.Decimal(12, 2)
+  descripcion     String    @default("Mantenimiento de piscina")
+  observaciones   String?
+  formaPago       String?
+  vencimiento     DateTime?
+
+  rectificada         Factura?  @relation("rectificativas", fields: [rectificadaId], references: [id])
+  rectificadaId       String?
+  rectificativas      Factura[] @relation("rectificativas")
+  motivoRectificacion String?
+  motivoAnulacion     String?
+  rutaPdf             String?
+  /// Cobro anotado a mano (no forma parte de la factura).
+  cobradaEn           DateTime?
+
+  creadoPor   Usuario  @relation(fields: [creadoPorId], references: [id])
+  creadoPorId String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  lineas    LineaFactura[]
+  registros RegistroVerifactu[]
+
+  @@unique([empresaId, numSerie])
+  @@index([empresaId, estado, fechaExpedicion])
+  @@index([clienteId])
+}
+
+model LineaFactura {
+  id        String           @id @default(cuid())
+  factura   Factura          @relation(fields: [facturaId], references: [id], onDelete: Cascade)
+  facturaId String
+  orden     Int
+  tipo      TipoLinea        @default(OTRO)
+  piscina   Piscina?         @relation(fields: [piscinaId], references: [id])
+  piscinaId String?
+  /// Mes de la cuota (AAAA-MM): evita cobrar dos veces el mismo mes.
+  periodo   String?
+  concepto  String
+  cantidad  Decimal          @default(1) @db.Decimal(12, 3)
+  precio    Decimal          @db.Decimal(12, 2)
+  ivaPct    Decimal          @default(21) @db.Decimal(4, 2)
+  importe   Decimal          @db.Decimal(12, 2)
+  productos ProductoVisita[]
+
+  @@index([facturaId])
+  @@index([piscinaId, periodo])
+}
+
+/// Registros de facturación Verifactu encadenados por huella (uno por alta o anulación).
+model RegistroVerifactu {
+  empresa   Empresa               @relation(fields: [empresaId], references: [id])
+  empresaId Int                   @default(dbgenerated("falta_empresa()"))
+  id        String                @id @default(cuid())
+  secuencia Int
+  tipo      TipoRegistroVerifactu
+  factura   Factura               @relation(fields: [facturaId], references: [id])
+  facturaId String
+
+  idEmisor        String
+  numSerie        String
+  fechaExpedicion String
+  tipoFactura     String?
+  cuotaTotal      String?
+  importeTotal    String?
+  huellaAnterior  String?
+  fechaHoraHuso   String
+  huella          String  @unique
+  xml             String
+
+  estadoEnvio      EstadoEnvioVerifactu @default(PENDIENTE)
+  intentos         Int                  @default(0)
+  enviadoAt        DateTime?
+  csv              String?
+  codigoError      String?
+  descripcionError String?
+  createdAt        DateTime             @default(now())
+
+  @@unique([empresaId, secuencia])
+  @@index([estadoEnvio, secuencia])
+}
+
+enum TipoMovimientoStock {
+  ENTRADA // compra o reposición del almacén
+  AJUSTE // recuento: diferencia entre lo contado y lo que decía la app
+}
+
+/// Entradas y recuentos del almacén. Lo gastado sale de los partes de visita (ProductoVisita).
+model MovimientoStock {
+  empresa    Empresa             @relation(fields: [empresaId], references: [id])
+  empresaId  Int                 @default(dbgenerated("falta_empresa()"))
+  id         String              @id @default(cuid())
+  producto   Producto            @relation(fields: [productoId], references: [id])
+  productoId String
+  tipo       TipoMovimientoStock
+  /// Positiva en entradas; en recuentos, la diferencia (puede ser negativa).
+  cantidad   Decimal             @db.Decimal(10, 3)
+  nota       String?
+  /// Quién lo apuntó (nombre, para el historial).
+  apuntadoPor String?
+  fecha      DateTime            @default(now())
+
+  @@index([empresaId, productoId])
+}
+
+/// Fotos del equipo de la piscina: depuradora, filtro, bomba, clorador, cuadro eléctrico…
+model FotoPiscina {
+  id          String   @id @default(cuid())
+  piscina     Piscina  @relation(fields: [piscinaId], references: [id])
+  piscinaId   String
+  ruta        String
+  tipo        String
+  descripcion String?
+  createdAt   DateTime @default(now())
+
+  @@index([piscinaId])
+}
+
+/// Tipo de incidencia del RD 742/2013, anexo V, apartado 7.
+enum TipoIncidencia {
+  AHOGAMIENTO
+  AHOGAMIENTO_MUERTE
+  LESION_MEDULAR
+  TRAUMATISMO_CRANEAL
+  QUEMADURA_GRAVE
+  ELECTROCUCION
+  INTOXICACION_QUIMICA
+  OTRA
+}
+
+/// Acciones tras la incidencia (anexo V, apartado 12).
+enum AccionIncidencia {
+  SIN_CIERRE
+  CIERRE_TEMPORAL
+  CIERRE_DEFINITIVO
+}
+
+enum Sexo {
+  HOMBRE
+  MUJER
+  VARIOS
+}
+
+/**
+ * Situación de incidencia en una piscina (RD 742/2013, art. 13): ahogamientos, lesiones, quemaduras, electrocución…
+ * El titular la notifica a la autoridad sanitaria de la comunidad autónoma con los datos del anexo V.
+ * Sin nombres de los afectados: solo número, sexo y edad.
+ */
+model Incidencia {
+  empresa         Empresa          @relation(fields: [empresaId], references: [id])
+  empresaId       Int              @default(dbgenerated("falta_empresa()"))
+  id              String           @id @default(cuid())
+  piscina         Piscina          @relation(fields: [piscinaId], references: [id])
+  piscinaId       String
+  fecha           DateTime
+  tipo            TipoIncidencia
+  /// Si el tipo es «Otra», cuál.
+  otraDescripcion String?
+  afectados       Int              @default(1)
+  sexo            Sexo?
+  /// Edad en años; si hay varios afectados, «8 y 35».
+  edad            String?
+  accion          AccionIncidencia @default(SIN_CIERRE)
+  /// Qué ha pasado (sin nombres).
+  descripcion     String?
+  /// Medidas correctoras y preventivas.
+  medidas         String?
+  /// Cuándo y a quién se ha notificado (Sanidad de la comunidad autónoma).
+  notificadaEn    DateTime?
+  notificadaA     String?
+  creadoPor       Usuario          @relation(fields: [creadoPorId], references: [id])
+  creadoPorId     String
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([empresaId, piscinaId, fecha])
+  @@index([empresaId, notificadaEn])
+}
