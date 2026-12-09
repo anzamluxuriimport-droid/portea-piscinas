@@ -33,7 +33,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<Pa
   const hace7 = new Date(Date.now() - 7 * 86400000);
   const hace8 = new Date(Date.now() - 8 * 86400000);
   const inicioHoy = fechaMadrid(aInputMadrid(new Date(), true))!;
-  const [malas, hechasHoy, hayVisitas, sinVisitar, vencidas, reponer] = await Promise.all([
+  const [malas, hechasHoy, hayVisitas, sinVisitar, vencidas, reponer, sinNotificar] = await Promise.all([
     db.visita.findMany({
       where: { fecha: { gte: hace7 }, fueraDeRango: true, anuladaEn: null },
       orderBy: { fecha: "desc" },
@@ -55,6 +55,12 @@ export default async function Panel({ searchParams }: { searchParams: Promise<Pa
       select: { id: true, numSerie: true, total: true, vencimiento: true, cliente: { select: { nombre: true } } },
     }),
     paraReponer(),
+    db.incidencia.findMany({
+      where: { notificadaEn: null },
+      orderBy: { fecha: "asc" },
+      take: 5,
+      select: { id: true, fecha: true, piscina: { select: { id: true, nombre: true } } },
+    }),
   ]);
   const pasos = [
     { hecho: Boolean(empresa?.nif), texto: "Rellena los datos de tu empresa y la base de las rutas", href: "/empresa" },
@@ -75,6 +81,14 @@ export default async function Panel({ searchParams }: { searchParams: Promise<Pa
         <Link className="boton" href="/clientes/nuevo"><Icono.mas /> Nuevo cliente</Link>
       </div>
       <Mensaje {...p} />
+      {sinNotificar.length > 0 && (
+        <div className="mensaje error" role="alert">
+          <strong>Incidencias sin notificar a Sanidad (RD 742/2013, art. 13):</strong>{" "}
+          {sinNotificar.map((x, i) => (
+            <span key={x.id}>{i ? ", " : ""}<Link href={`/piscinas/${x.piscina.id}#incidencias`}>{x.piscina.nombre}</Link> ({verFecha(x.fecha, false)})</span>
+          ))}
+        </div>
+      )}
 
       <div className="cifras">
         <Link className="cifra" href="/rutas"><strong>{hechasHoy}/{paradasHoy.length}</strong>visitas hechas hoy</Link>

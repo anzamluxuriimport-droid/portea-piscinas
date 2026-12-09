@@ -106,6 +106,7 @@ model Empresa {
   facturas  Factura[]
   movimientosStock MovimientoStock[]
   registros RegistroVerifactu[]
+  incidencias Incidencia[]
 }
 
 model Usuario {
@@ -127,6 +128,7 @@ model Usuario {
   createdAt    DateTime  @default(now())
   visitas      Visita[]
   facturas     Factura[]
+  incidencias  Incidencia[]
 
   @@index([empresaId])
 }
@@ -217,6 +219,7 @@ model Piscina {
   paradas       ParadaRuta[]
   visitas       Visita[]
   fotos         FotoPiscina[]
+  incidencias   Incidencia[]
 
   @@index([empresaId, clienteId])
 }
@@ -537,4 +540,65 @@ model FotoPiscina {
   createdAt   DateTime @default(now())
 
   @@index([piscinaId])
+}
+
+/// Tipo de incidencia del RD 742/2013, anexo V, apartado 7.
+enum TipoIncidencia {
+  AHOGAMIENTO
+  AHOGAMIENTO_MUERTE
+  LESION_MEDULAR
+  TRAUMATISMO_CRANEAL
+  QUEMADURA_GRAVE
+  ELECTROCUCION
+  INTOXICACION_QUIMICA
+  OTRA
+}
+
+/// Acciones tras la incidencia (anexo V, apartado 12).
+enum AccionIncidencia {
+  SIN_CIERRE
+  CIERRE_TEMPORAL
+  CIERRE_DEFINITIVO
+}
+
+enum Sexo {
+  HOMBRE
+  MUJER
+  VARIOS
+}
+
+/**
+ * Situación de incidencia en una piscina (RD 742/2013, art. 13): ahogamientos, lesiones, quemaduras, electrocución…
+ * El titular la notifica a la autoridad sanitaria de la comunidad autónoma con los datos del anexo V.
+ * Sin nombres de los afectados: solo número, sexo y edad.
+ */
+model Incidencia {
+  empresa         Empresa          @relation(fields: [empresaId], references: [id])
+  empresaId       Int              @default(dbgenerated("falta_empresa()"))
+  id              String           @id @default(cuid())
+  piscina         Piscina          @relation(fields: [piscinaId], references: [id])
+  piscinaId       String
+  fecha           DateTime
+  tipo            TipoIncidencia
+  /// Si el tipo es «Otra», cuál.
+  otraDescripcion String?
+  afectados       Int              @default(1)
+  sexo            Sexo?
+  /// Edad en años; si hay varios afectados, «8 y 35».
+  edad            String?
+  accion          AccionIncidencia @default(SIN_CIERRE)
+  /// Qué ha pasado (sin nombres).
+  descripcion     String?
+  /// Medidas correctoras y preventivas.
+  medidas         String?
+  /// Cuándo y a quién se ha notificado (Sanidad de la comunidad autónoma).
+  notificadaEn    DateTime?
+  notificadaA     String?
+  creadoPor       Usuario          @relation(fields: [creadoPorId], references: [id])
+  creadoPorId     String
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([empresaId, piscinaId, fecha])
+  @@index([empresaId, notificadaEn])
 }

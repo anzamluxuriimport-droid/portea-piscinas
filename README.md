@@ -32,6 +32,12 @@ Dirección provisional: `piscinas.portealabs.com`. Color de marca: naranja Porte
   enlace a Google Maps (por tramos de 10 paradas).
 - **Mi ruta de hoy** (`/tecnico`, en el móvil): las piscinas del día en orden con el acceso y botones a Google Maps, Waze,
   llamar y WhatsApp. El parte de visita llega en la semana 2.
+- **Sanidad (RD 742/2013)** (`src/lib/sanidad`):
+  - *Cierre del vaso (art. 12)*: un parte con situación de cierre del anexo I saca el comunicado en PDF (valores, motivo,
+    medidas correctoras, pasos y firmas) con una segunda hoja «Piscina cerrada al baño» para colgar (art. 14.b).
+  - *Incidencias (art. 13)*: ahogamientos, lesiones, quemaduras, electrocución… se registran en la ficha de la piscina y
+    sacan la notificación con los 14 datos del anexo V (sin nombres de los afectados). Se marca cuándo y a quién se
+    notificó; las pendientes salen en el panel.
 - **Técnicos, usuarios y empresa** (base de las rutas en el mapa).
 
 ## Puesta en marcha

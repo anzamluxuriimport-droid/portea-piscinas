@@ -13,6 +13,8 @@ import { CamposPiscina } from "../FormPiscina";
 import { bajaPiscina, borrarFotoEquipo, guardarPiscina } from "../acciones";
 import { SubirFotosEquipo } from "@/components/piscinas/SubirFotosEquipo";
 import { listasFormulario } from "../datos";
+import { ACCIONES_INCIDENCIA, SEXOS, TIPOS_INCIDENCIA, tipoRD } from "@/lib/sanidad/normativa";
+import { borrarIncidencia, crearIncidencia, marcarNotificada } from "../../incidencias/acciones";
 
 export const metadata: Metadata = { title: "Piscina" };
 
@@ -26,6 +28,7 @@ export default async function FichaPiscina({ params, searchParams }: { params: P
   if (!x) notFound();
   const fotos = await db.fotoPiscina.findMany({ where: { piscinaId: x.id }, orderBy: { createdAt: "asc" } });
   const visitas = await db.visita.findMany({ where: { piscinaId: x.id }, orderBy: { fecha: "desc" }, take: 8, include: { tecnico: { select: { nombre: true } } } });
+  const incidencias = await db.incidencia.findMany({ where: { piscinaId: x.id }, orderBy: { fecha: "desc" }, take: 20 });
   const dias = new Map(x.paradas.map((d) => [d.diaSemana, d.tecnicoId]));
   const listas = p.editar ? await listasFormulario(x.paradas.map((d) => d.tecnicoId)) : null;
   const situada = x.latitud != null && x.longitud != null;
@@ -128,6 +131,76 @@ export default async function FichaPiscina({ params, searchParams }: { params: P
                 <label className="pequeno">Hasta<input type="date" name="hasta" defaultValue={aInputMadrid(new Date(), true)} /></label>
                 <button className="secundario" type="submit">Descargar PDF</button>
               </form>
+            </section>
+            <section className="tarjeta" id="incidencias">
+              <h2>Incidencias para Sanidad</h2>
+              <p className="suave pequeno" style={{ marginTop: 0 }}>
+                Ahogamientos, lesiones medulares o en la cabeza, quemaduras graves, electrocución o intoxicación por productos (RD 742/2013, art. 13).
+                El titular las notifica a Sanidad de la comunidad autónoma con los datos del anexo V. Piscina de tipo {tipoRD(x.tipo)}.
+              </p>
+              {incidencias.length > 0 && (
+                <ul className="lista-simple">
+                  {incidencias.map((i) => (
+                    <li key={i.id} style={{ marginBottom: 10 }}>
+                      <strong>{i.tipo === "OTRA" ? i.otraDescripcion || "Otra" : TIPOS_INCIDENCIA[i.tipo]}</strong>{" "}
+                      <span className="suave pequeno">{verFecha(i.fecha)} · {i.afectados} {i.afectados === 1 ? "afectado" : "afectados"} · {ACCIONES_INCIDENCIA[i.accion]}</span>{" "}
+                      {i.notificadaEn
+                        ? <span className="etiqueta ok">Notificada el {verFecha(i.notificadaEn, false)}{i.notificadaA ? ` a ${i.notificadaA}` : ""}</span>
+                        : <span className="etiqueta error">Sin notificar</span>}
+                      <div className="acciones" style={{ marginTop: 6 }}>
+                        <a className="boton secundario pequeno" href={`/incidencias/${i.id}`} target="_blank" rel="noopener">Notificación (PDF)</a>
+                        {!i.notificadaEn && (
+                          <>
+                            <details>
+                              <summary className="pequeno">Marcar como notificada</summary>
+                              <form action={marcarNotificada} className="filtros" style={{ marginBottom: 0 }}>
+                                <input type="hidden" name="id" value={i.id} />
+                                <label className="pequeno">Fecha<input type="date" name="notificadaEn" defaultValue={aInputMadrid(new Date(), true)} required /></label>
+                                <label className="pequeno">A quién<input name="notificadaA" maxLength={200} placeholder="Ej.: Salut Pública Girona" /></label>
+                                <button className="secundario" type="submit">Guardar</button>
+                              </form>
+                            </details>
+                            <form action={borrarIncidencia} className="en-linea">
+                              <input type="hidden" name="id" value={i.id} />
+                              <button className="enlace pequeno" type="submit">Borrar</button>
+                            </form>
+                          </>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <details>
+                <summary>Registrar una incidencia</summary>
+                <form action={crearIncidencia} className="rejilla" style={{ gridTemplateColumns: "1fr 1fr" }}>
+                  <input type="hidden" name="piscinaId" value={x.id} />
+                  <label>Tipo
+                    <select name="tipo" required defaultValue="AHOGAMIENTO">
+                      {Object.entries(TIPOS_INCIDENCIA).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+                    </select>
+                  </label>
+                  <label>Si es «Otra», cuál<input name="otraDescripcion" maxLength={200} placeholder="Ej.: caída en la escalera" /></label>
+                  <label>Fecha y hora<input type="datetime-local" name="fecha" required defaultValue={aInputMadrid(new Date())} /></label>
+                  <label>Afectados<input type="number" name="afectados" min={1} max={999} defaultValue={1} required /></label>
+                  <label>Sexo
+                    <select name="sexo" defaultValue="">
+                      <option value="">Sin indicar</option>
+                      {Object.entries(SEXOS).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+                    </select>
+                  </label>
+                  <label>Edad (años)<input name="edad" maxLength={40} placeholder="Ej.: 8, o «8 y 35»" /></label>
+                  <label>Acciones
+                    <select name="accion" defaultValue="SIN_CIERRE">
+                      {Object.entries(ACCIONES_INCIDENCIA).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+                    </select>
+                  </label>
+                  <span />
+                  <label style={{ gridColumn: "1 / -1" }}>Qué ha pasado (sin nombres)<textarea name="descripcion" rows={3} maxLength={2000} /></label>
+                  <label style={{ gridColumn: "1 / -1" }}>Medidas correctoras y preventivas<textarea name="medidas" rows={3} maxLength={2000} /></label>
+                  <div><button type="submit">Registrar incidencia</button></div>
+                </form>
+              </details>
             </section>
             <section className="tarjeta">
               <div className="tarjeta-cabecera">

@@ -11,7 +11,7 @@
 export class ErrorEmpresa extends Error {}
 
 /** Tablas con columna empresaId. */
-export const MODELOS_EMPRESA = new Set(["Usuario", "Tecnico", "Cliente", "Piscina", "ParadaRuta", "Producto", "Visita", "SerieFactura", "Factura", "RegistroVerifactu", "MovimientoStock"]);
+export const MODELOS_EMPRESA = new Set(["Usuario", "Tecnico", "Cliente", "Piscina", "ParadaRuta", "Producto", "Visita", "SerieFactura", "Factura", "RegistroVerifactu", "MovimientoStock", "Incidencia"]);
 
 /** Tablas hijas: su empresa es la de la tabla madre (relación y campo que la enlaza). */
 export const MODELOS_HIJOS: Record<string, { relacion: string; campo: string; madre: string }> = {

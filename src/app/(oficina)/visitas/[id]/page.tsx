@@ -39,6 +39,20 @@ export default async function Visita({ params, searchParams }: { params: Promise
           <AvisarPropietario id={v.id} {...aviso} />
         </section>
       )}
+      {v.cierre && !v.anuladaEn && (
+        <section className="tarjeta avisos-agua cierre">
+          <h2>Cierre del vaso: qué hay que hacer</h2>
+          <p className="pequeno" style={{ marginTop: 0 }}>
+            Este control da situación de cierre (RD 742/2013, anexo I). El vaso queda cerrado al baño hasta que otro control dé valores correctos,
+            hay que avisar a los usuarios y, si lo pide la normativa de la comunidad autónoma, comunicarlo a Sanidad (art. 12).
+          </p>
+          <div className="acciones" style={{ marginTop: 0 }}>
+            <a className="boton" href={`/visitas/${v.id}/cierre`} target="_blank" rel="noopener">Comunicado de cierre y aviso a usuarios (PDF)</a>
+            <a className="boton secundario" href={`/tecnico/visita/${v.piscina.id}`}>Nuevo control para reabrir</a>
+          </div>
+          {!v.medidasCorrectoras && <p className="suave pequeno">No se anotaron medidas correctoras: el PDF deja el hueco para escribirlas a mano.</p>}
+        </section>
+      )}
       <DetalleVisita v={v} urlFoto={(f) => `/fotos/${f}`} urlFirma={v.firmaRuta ? `/fotos/firma/${v.id}` : null} />
       {!v.anuladaEn && (
         <details className="tarjeta">

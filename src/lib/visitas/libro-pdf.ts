@@ -39,12 +39,12 @@ export function texto(s: string | null | undefined): string {
   return s.normalize("NFC").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, "-").replace(/≤/g, "<=").replace(/≥/g, ">=").replace(/[^\x20-\x7E\xA0-\xFF€\n]/g, "?");
 }
 
-const fmt = (d: Date, hora = false) =>
+export const fmt = (d: Date, hora = false) =>
   new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", day: "2-digit", month: "2-digit", year: "numeric", ...(hora ? { hour: "2-digit", minute: "2-digit" } : {}) }).format(d);
-const hora = (d: Date) => new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" }).format(d);
+export const hora = (d: Date) => new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit" }).format(d);
 const n = (v: number, dec: number) => v.toLocaleString("es-ES", { minimumFractionDigits: dec, maximumFractionDigits: dec });
 
-function partir(t: string, f: PDFFont, tam: number, ancho: number): string[] {
+export function partir(t: string, f: PDFFont, tam: number, ancho: number): string[] {
   const out: string[] = [];
   for (const par of texto(t).split("\n")) {
     let linea = "";
