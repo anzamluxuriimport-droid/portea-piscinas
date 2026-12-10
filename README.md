@@ -1,6 +1,6 @@
 # Portea Piscinas
 
-App web (móvil y ordenador) de **Portea Labs SL** para empresas y autónomos de mantenimiento de piscinas de toda España.
+App web (móvil y ordenador) de **PORTEA LABS SL** para empresas y autónomos de mantenimiento de piscinas de toda España.
 Misma base técnica que Portea (repositorio `gestion-transportes`): Next.js 16, Prisma 7, PostgreSQL (Supabase en Frankfurt) y Vercel.
 
 Dirección provisional: `piscinas.portealabs.com`. Color de marca: naranja Portea `#EE6A1F`.

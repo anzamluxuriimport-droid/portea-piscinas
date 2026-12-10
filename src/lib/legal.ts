@@ -5,13 +5,13 @@
 export const VERSION_LEGAL = "2026-12-09";
 
 export function titular() {
-  const nif = process.env.TITULAR_NIF || process.env.PRODUCTOR_SIF_NIF || null;
+  const nif = process.env.TITULAR_NIF || process.env.PRODUCTOR_SIF_NIF || "B32570954";
   return {
-    nombre: "Portea Labs SL",
+    nombre: "PORTEA LABS SL",
     nif,
     nifTexto: nif ?? "pendiente de publicar",
-    domicilio: "Carretera dels Banys 39, 17430 Santa Coloma de Farners (Girona)",
-    registro: process.env.TITULAR_REGISTRO || "Registro Mercantil de Girona (datos de inscripción pendientes de publicar)",
+    domicilio: "Ctra. dels Banys, 39, 17430 Santa Coloma de Farners (Girona)",
+    registro: process.env.TITULAR_REGISTRO || "Registro Mercantil de Girona (inscripción en trámite)",
     email: "hola@portealabs.com",
     soporte: "soporte@portealabs.com",
     producto: "Portea Piscinas",
