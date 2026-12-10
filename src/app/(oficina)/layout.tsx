@@ -91,7 +91,7 @@ export default async function LayoutOficina({ children }: { children: React.Reac
           </div>
         )}
         <main className="contenedor">{children}</main>
-        <footer className="pie">© 2026 Portea Labs SL · Portea Piscinas</footer>
+        <footer className="pie">© 2026 PORTEA LABS SL · Portea Piscinas</footer>
       </div>
     </>
   );
