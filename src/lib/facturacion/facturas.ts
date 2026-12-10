@@ -40,11 +40,11 @@ async function registroAnterior(tx: Tx): Promise<{ secuencia: number; anterior: 
   return { secuencia: u.secuencia + 1, anterior: { idEmisor: u.idEmisor, numSerie: u.numSerie, fechaExpedicion: u.fechaExpedicion, huella: u.huella } };
 }
 
-/** Productor del sistema informático: Portea Labs SL (programa usado por varias empresas). */
+/** Productor del sistema informático: PORTEA LABS SL (programa usado por varias empresas). */
 function sistemaInformatico(): SistemaInformatico {
   return {
-    nombreRazon: process.env.PRODUCTOR_SIF_NOMBRE ?? "Portea Labs SL",
-    nif: process.env.PRODUCTOR_SIF_NIF ?? "",
+    nombreRazon: process.env.PRODUCTOR_SIF_NOMBRE ?? "PORTEA LABS SL",
+    nif: process.env.PRODUCTOR_SIF_NIF ?? "B32570954",
     nombre: NOMBRE_SISTEMA,
     id: ID_SISTEMA,
     version: VERSION_SISTEMA,

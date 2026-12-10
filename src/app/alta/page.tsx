@@ -106,7 +106,7 @@ export default async function Alta({ searchParams }: { searchParams: Promise<{ e
             <input type="checkbox" name="acepto" required /> He leído y acepto las <a href="/legal/condiciones" target="_blank">condiciones generales</a> y el <a href="/legal/encargo-tratamiento" target="_blank">contrato de encargo del tratamiento</a>.
           </label>
           <p className="suave pequeno">
-            Responsable: Portea Labs SL. Finalidad: darte de alta y prestarte el servicio. Base legal: el contrato. No cedemos tus datos salvo a los proveedores que alojan el servicio y cuando lo exige la ley. Puedes ejercer tus derechos en hola@portealabs.com. Más información en la <a href="/legal/privacidad" target="_blank">política de privacidad</a>.
+            Responsable: PORTEA LABS SL. Finalidad: darte de alta y prestarte el servicio. Base legal: el contrato. No cedemos tus datos salvo a los proveedores que alojan el servicio y cuando lo exige la ley. Puedes ejercer tus derechos en hola@portealabs.com. Más información en la <a href="/legal/privacidad" target="_blank">política de privacidad</a>.
           </p>
           <input name="web" tabIndex={-1} autoComplete="off" aria-hidden="true" style={{ position: "absolute", left: "-9999px", width: 1 }} />
           <div className="acciones">
