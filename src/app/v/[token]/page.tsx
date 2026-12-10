@@ -29,7 +29,7 @@ export default async function PartePublico({ params }: { params: Promise<{ token
         <p style={{ marginBottom: 0 }}>
           ¿Dudas? {[e.telefono && <a key="t" href={`tel:${e.telefono.replace(/\s/g, "")}`}>{e.telefono}</a>, e.email && <a key="m" href={`mailto:${e.email}`}>{e.email}</a>].filter(Boolean).reduce<React.ReactNode[]>((a, x, i) => (i ? [...a, " · ", x] : [x]), [])}
           {!e.telefono && !e.email && `Contacte con ${e.razonSocial}.`}
-          {" "}Responsable del tratamiento de los datos: {e.razonSocial}. Servicio prestado con Portea Piscinas (Portea Labs SL).
+          {" "}Responsable del tratamiento de los datos: {e.razonSocial}. Servicio prestado con Portea Piscinas (PORTEA LABS SL).
         </p>
       </section>
     </main>

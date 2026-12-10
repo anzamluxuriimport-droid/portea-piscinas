@@ -11,7 +11,7 @@ export function PieLegal() {
         <Link href="/legal/condiciones">Condiciones</Link>
         <Link href="/legal/encargo-tratamiento">Encargo del tratamiento</Link>
       </nav>
-      © {new Date().getFullYear()} Portea Labs SL · Portea Piscinas
+      © {new Date().getFullYear()} PORTEA LABS SL · Portea Piscinas
     </footer>
   );
 }

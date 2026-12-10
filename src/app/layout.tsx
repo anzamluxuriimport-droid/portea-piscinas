@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icono.svg", apple: "/apple-touch-icon.png" },
-  authors: [{ name: "Portea Labs SL" }],
+  authors: [{ name: "PORTEA LABS SL" }],
   appleWebApp: { capable: true, title: "Piscinas", statusBarStyle: "default" },
 };
 
